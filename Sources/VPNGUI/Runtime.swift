@@ -1,6 +1,7 @@
 import Foundation
 import AppKit
 import Darwin
+import Security
 import VPNHelperShared
 
 enum ConnectionState {
@@ -137,9 +138,20 @@ final class Session: ObservableObject, Identifiable {
     /// Check Point: snx-rs exits with 0 when the gateway ends the session or the SA expires;
     /// after the tunnel was up and without a disconnect request that is a drop, not a disconnect.
     var cleanExitIsDrop = false
+    /// Fortinet through OpenConnect: SHA-256 of the whole certificate the gateway presented to
+    /// the app before connecting, offered for trust if openconnect then refuses it.
+    var probedCertificate: String?
+    /// The gateway's DTLS heartbeats (unknown to openconnect) were already explained once.
+    var heartbeatNoted = false
     init(id: UUID) { self.id = id }
     func log(_ text: String) {
         logs.append(OutputRules.safe(text, secret: secret))
+        if logs.count > 1500 { logs.removeFirst(logs.count - 1500) }
+    }
+    /// A fixed explanation written by the app itself (never client output): it may name the
+    /// password or a token without being hidden like a line that could carry one.
+    func note(_ text: String) {
+        logs.append(String(text.prefix(4000)))
         if logs.count > 1500 { logs.removeFirst(logs.count - 1500) }
     }
     /// The failure notice points at the logs: clearing them also dismisses it.
@@ -156,6 +168,7 @@ final class Session: ObservableObject, Identifiable {
         certificateValidationFailed = false
         retryBlocked = false
         conflictingCertificates = false
+        heartbeatNoted = false
         state = .authorizing
         wantsDisconnect = false
         openedURL = false
@@ -174,6 +187,7 @@ final class Session: ObservableObject, Identifiable {
         digestFix = nil
         setupFailed = false
         cleanExitIsDrop = false
+        probedCertificate = nil
         let routing = routedBy ?? String(localized: "pelo \(client)")
         log(String(localized: "Iniciando conexão. Rotas e DNS serão tratados \(routing); redes sobrepostas podem gerar conflitos."))
     }
@@ -258,6 +272,52 @@ final class Session: ObservableObject, Identifiable {
             log(String(localized: "O gateway recusou a sessão do login SAML. Conecte de novo para abrir um novo login no navegador."))
         }
     }
+    /// openconnect (--protocol=fortinet) messages, the helper's vpnc-script and its split-DNS
+    /// lines. openconnect reconnects by itself; its exit is final. A refused password or a
+    /// second factor (which --non-inter cannot answer) blocks retries and asks for a review.
+    func acceptFortinetOpenConnect(_ line: String) {
+        // FortiGate sends DTLS heartbeats that openconnect 9.x does not know: each one is a
+        // warning plus a hex dump. Harmless; explained once instead of flooding the log.
+        if line.hasPrefix("Unexpected pre-PPP packet header") || line.range(of: #"^< [0-9a-f]{4}: "#, options: .regularExpression) != nil {
+            if !heartbeatNoted {
+                heartbeatNoted = true
+                note(String(localized: "O gateway envia sinais de atividade (heartbeat) que o OpenConnect não reconhece; são inofensivos e foram omitidos do log."))
+            }
+            return
+        }
+        // "Server certificate verify failed: …" is only information: openconnect then accepts
+        // the gateway by the pinned key. The refusal is "Certificate from VPN server … failed
+        // verification".
+        if line.range(of: #"(?i)certificate.*(failed verification|didn't match|does not match)"#, options: .regularExpression) != nil {
+            certificateValidationFailed = true
+            retryBlocked = true
+            if suggestedCertificate == nil { suggestedCertificate = probedCertificate }
+        }
+        let refused = line.contains("Invalid credentials")
+        let needsInput = line.contains("User input required in non-interactive mode")
+        let wasRejected = authenticationRejected
+        if refused || needsInput {
+            authenticationRejected = true
+            retryBlocked = true
+        }
+        if line.contains("Failed to obtain WebVPN cookie") { retryBlocked = true }
+        if line.hasPrefix(GlobalProtectRules.networkFailure) {
+            setupFailed = true
+            retryBlocked = true
+        }
+        if line.hasPrefix(GlobalProtectRules.networkReady) && !wantsDisconnect {
+            if connectedAt == nil { connectedAt = Date() }
+            wasConnected = true
+            tunnelUp = true
+            state = .connected
+        }
+        log(GlobalProtectMarkers.display(line))
+        if refused && !wasRejected {
+            note(String(localized: "O gateway recusou usuário ou senha. Confira as credenciais antes de tentar de novo."))
+        } else if needsInput && !wasRejected {
+            note(String(localized: "O gateway pediu outra informação de login: a senha foi recusada ou ele exige um segundo fator (código ou token), que o TunnelMac ainda não envia pelo OpenConnect. Confira a senha; para MFA, use SAML com o openfortivpn nesta conexão."))
+        }
+    }
     /// snx-rs (Check Point) output plus the helper's markers. Connected only when the helper
     /// confirms the tunnel (its DNS key or interface); snx-rs translates its messages, so its
     /// errors are recognized in each of its languages. A failed login is final: no retry.
@@ -301,6 +361,7 @@ final class Session: ObservableObject, Identifiable {
         if connection.isOpenVPN { acceptOpenVPN(line); return }
         if connection.isCheckPoint { acceptCheckPoint(line); return }
         if connection.isGlobalProtect { acceptGlobalProtect(line, saml: connection.authentication == .saml); return }
+        if connection.usesFortinetOpenConnect { acceptFortinetOpenConnect(line); return }
         if connection.isWireGuard { acceptWireGuard(line); return }
         if line.range(of: #"(?i)^ERROR:.*(?:certificate|\bTLS\b|\bSSL\b|authenticate|SAML|No password|No cookie|\bOTP\b)"#, options: .regularExpression) != nil {
             retryBlocked = true
@@ -383,6 +444,9 @@ final class VPNManager: ObservableObject {
         var wireGuardLaunched: ((Session, WireGuardRequest) -> Void)? = nil
         var globalProtectLaunched: ((Session, GlobalProtectRequest) -> Void)? = nil
         var checkPointLaunched: ((Session, CheckPointRequest) -> Void)? = nil
+        var fortinetOpenConnectLaunched: ((Session, FortinetOpenConnectRequest) -> Void)? = nil
+        /// Local checks: the gateway certificate seen before a Fortinet/OpenConnect start.
+        var gatewayCertificate: ((String, Int) async -> GatewayCertificateProbe)? = nil
         /// Local checks: the browser login's result (nil = the real browser flow).
         var globalProtectLogin: ((Connection) async throws -> GlobalProtectCookie)? = nil
     }
@@ -405,6 +469,8 @@ final class VPNManager: ObservableObject {
         let session = session(connection.id)
         guard !session.state.active || (retrying && session.state == .reconnecting) else { return }
         switch connection.kind {
+        case .fortinet where connection.usesFortinetOpenConnect:
+            session.begin(retrying: retrying, client: "OpenConnect", routedBy: String(localized: "pelo script de rede do serviço do TunnelMac"))
         case .fortinet: session.begin(retrying: retrying, client: "openfortivpn")
         case .openvpn: session.begin(retrying: retrying, client: "OpenVPN")
         case .wireguard: session.begin(retrying: retrying, client: "WireGuard", routedBy: String(localized: "pelo serviço do TunnelMac, a partir do perfil WireGuard"))
@@ -419,6 +485,10 @@ final class VPNManager: ObservableObject {
         if connection.isGlobalProtect {
             if connection.authentication == .saml { queueOrStart(session, connection: connection, password: nil) }
             else { startGlobalProtect(session, connection: connection, password: password, cookie: nil) }
+            return
+        }
+        if connection.usesFortinetOpenConnect {
+            startFortinetOpenConnect(session, connection: connection, password: password)
             return
         }
         if connection.isOpenVPN {
@@ -626,6 +696,70 @@ final class VPNManager: ObservableObject {
         running[session.id] = connection
         if let harness { harness.launched(session, request, plan); return }
         launch(session, request: request, plan: plan)
+    }
+    /// Fortinet through OpenConnect. The gateway's certificate is checked first, with no
+    /// credential sent: a trusted SHA-256 must match the certificate it presents (the helper
+    /// checks it again and pins that certificate's key); without one, macOS must trust the chain.
+    /// Either failure stops here and offers the certificate seen, never the other client.
+    private func startFortinetOpenConnect(_ session: Session, connection: Connection, password: String?) {
+        session.state = .authorizing
+        changed?()
+        if harness == nil {
+            guard let transport else { end(session, exit: nil, error: String(localized: "Serviço privilegiado indisponível.")); return }
+            if let reason = transport.unavailableReason(for: connection) { end(session, exit: nil, error: reason); return }
+        }
+        if session.wantsDisconnect { end(session, exit: 0); return }
+        let c: Connection
+        do {
+            c = try connection.validated()
+            if let limitation = c.fortinetOpenConnectLimitation { throw AppFailure(limitation) }
+            guard let password, !password.isEmpty else { throw AppFailure(String(localized: "Senha não encontrada no Keychain. Edite e salve novamente.")) }
+        } catch {
+            session.retryBlocked = true
+            end(session, exit: nil, error: error.localizedDescription)
+            return
+        }
+        session.log(String(localized: "Conferindo o certificado do gateway antes de enviar as credenciais."))
+        let generation = session.generation
+        let probe = harness?.gatewayCertificate ?? GatewayCertificateProbe.run
+        Task {
+            let result = await probe(c.server, c.port)
+            guard session.generation == generation, session.state.active else { return }
+            if session.wantsDisconnect { end(session, exit: 0); return }
+            let found = result.leaf.map(FortinetCertificatePin.certificateSHA256)
+            session.probedCertificate = found
+            var certificate: Data?
+            if !c.trustedCertificate.isEmpty {
+                guard let leaf = result.leaf, let found else {
+                    let reason = result.error ?? String(localized: "sem resposta")
+                    end(session, exit: nil, error: String(localized: "Não foi possível conferir o certificado do gateway (\(reason)); nada foi enviado ao gateway."))
+                    return
+                }
+                guard found == c.trustedCertificate else {
+                    session.certificateValidationFailed = true
+                    session.retryBlocked = true
+                    session.suggestedCertificate = found
+                    end(session, exit: nil, error: String(localized: "O certificado do gateway (SHA-256 …\(String(found.suffix(12)))) não é o confiado neste perfil (…\(String(c.trustedCertificate.suffix(12)))). Nada foi enviado ao gateway; confira com o administrador da VPN antes de confiar no novo certificado."))
+                    return
+                }
+                certificate = leaf
+            } else if result.trusted == false, let found {
+                session.certificateValidationFailed = true
+                session.retryBlocked = true
+                session.suggestedCertificate = found
+                end(session, exit: nil, error: String(localized: "O macOS não reconhece a cadeia do certificado do gateway. Nada foi enviado ao gateway; confira o SHA-256 …\(String(found.suffix(12))) com o administrador da VPN antes de confiar nele."))
+                return
+            }
+            let request = FortinetOpenConnectRequest(connectionID: c.id, host: c.server, port: c.port, realm: c.realm.isEmpty ? nil : c.realm,
+                                                     username: c.username, password: password ?? "", trustedCertificate: c.trustedCertificate,
+                                                     gatewayCertificate: certificate, internetDNS: internetDNS())
+            running[session.id] = connection
+            if let harness { harness.fortinetOpenConnectLaunched?(session, request); return }
+            guard let transport else { end(session, exit: nil, error: String(localized: "Serviço privilegiado indisponível.")); return }
+            launch(session, plan: LaunchPlan(clientArguments: [], mode: .none)) { completion in
+                transport.startFortinetOpenConnect(request, completion: completion)
+            }
+        }
     }
     private func startOpenVPN(_ session: Session, connection: Connection, password: String?, profile: String?) {
         session.state = .authorizing
@@ -962,6 +1096,26 @@ final class VPNManager: ObservableObject {
         for id in waiting { disconnect(id) }
         let active = sessions.values.filter { $0.state.active }.map(\.id)
         for id in active { disconnect(id) }
+    }
+}
+
+/// The certificate a gateway presents to the app (one ephemeral handshake; an untrusted
+/// gateway never receives the request) and whether macOS trusts its chain.
+struct GatewayCertificateProbe: Equatable {
+    var trusted: Bool?
+    /// DER of the gateway's own certificate (the first of the chain).
+    var leaf: Data?
+    var error: String?
+
+    static func run(host: String, port: Int) async -> GatewayCertificateProbe {
+        var components = URLComponents()
+        components.scheme = "https"
+        components.host = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        if port != 443 { components.port = port }
+        components.path = "/"
+        guard let url = components.url else { return GatewayCertificateProbe(trusted: nil, leaf: nil, error: String(localized: "Servidor inválido.")) }
+        let (trusted, chain, error) = await NetworkCertificates.handshake(url)
+        return GatewayCertificateProbe(trusted: trusted, leaf: chain.first.map { SecCertificateCopyData($0) as Data }, error: error)
     }
 }
 

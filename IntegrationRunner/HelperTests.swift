@@ -378,7 +378,7 @@ enum HelperTests {
             let store = RuntimeStore(root: runtimeRoot + "/state", ownership: TrustedOwnership(owners: [getuid()], anchor: runtimeRoot), probeIdentity: nil)
             let summary = try store.install(inventory, approvedBy: getuid())
             installedStore = store
-            try require(summary.version == "1.24.1" && summary.capabilities.cookieOnStdin && summary.capabilities.samlPort, "Versão/capacidades: \(summary)")
+            try require(summary.version.compare("1.24.1", options: .numeric) != .orderedAscending && summary.capabilities.cookieOnStdin && summary.capabilities.samlPort, "Versão/capacidades: \(summary)")
             let active = try store.loadActive()
             for file in active.files where file.hasSuffix(".dylib") || file == "bin/openfortivpn" {
                 let image = try MachOImage(file: try Data(contentsOf: URL(fileURLWithPath: active.root + "/" + file)))

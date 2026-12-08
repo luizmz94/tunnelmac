@@ -89,7 +89,8 @@ public final class HelperCore {
             store.sweepCheckPointAuthorities(keeping: live)
             // Per-domain DNS left by sessions of an earlier helper process.
             let dns = self.configuration.supplementalDNS
-            let leftovers = dns.tokens().filter { !live.contains($0) }
+            // A Fortinet (openconnect) session also owns "<token>_<n>" keys, one per split-DNS group.
+            let leftovers = dns.tokens().filter { !live.contains(SupplementalDNSKey.owner($0)) }
             leftovers.forEach { dns.remove(token: $0) }
             if !leftovers.isEmpty { dns.flush() }
             _ = self.settleDNSBaseline()
@@ -208,6 +209,7 @@ public final class HelperCore {
             case .startOpenVPN(let connection): respond(self.startOpenVPN(connection, for: client))
             case .startWireGuard(let connection): respond(self.startWireGuard(connection, for: client))
             case .startGlobalProtect(let connection): respond(self.startGlobalProtect(connection, for: client))
+            case .startFortinetOpenConnect(let connection): respond(self.startFortinetOpenConnect(connection, for: client))
             case .startCheckPoint(let connection): respond(self.startCheckPoint(connection, for: client))
             case .queryCheckPointGateway(let query): self.queryCheckPointGateway(query, client: client, respond: respond)
             case .stop(let token): respond(self.stop(token, for: client))
@@ -277,7 +279,12 @@ public final class HelperCore {
         do { wireGuard = try store.loadActive(.wireguard).summary } catch { wireGuardProblem = Self.wrap(error).message }
         var openConnect: RuntimeSummary?
         var openConnectProblem: String?
-        do { openConnect = try store.loadActive(.openconnect).summary } catch { openConnectProblem = Self.wrap(error).message }
+        var openConnectFortinet: Bool?
+        do {
+            let active = try store.loadActive(.openconnect)
+            openConnect = active.summary
+            openConnectFortinet = openConnectSupportsFortinet(active)
+        } catch { openConnectProblem = Self.wrap(error).message }
         var snx: RuntimeSummary?
         var snxProblem: String?
         do { snx = try store.loadActive(.snxrs).summary } catch { snxProblem = Self.wrap(error).message }
@@ -290,7 +297,23 @@ public final class HelperCore {
                             openVPNRuntime: openVPN, openVPNRuntimeProblem: openVPNProblem,
                             wireGuardRuntime: wireGuard, wireGuardRuntimeProblem: wireGuardProblem,
                             openConnectRuntime: openConnect, openConnectRuntimeProblem: openConnectProblem,
-                            snxRuntime: snx, snxRuntimeProblem: snxProblem)
+                            snxRuntime: snx, snxRuntimeProblem: snxProblem,
+                            openConnectFortinet: openConnectFortinet)
+    }
+
+    /// Protocols of each approved openconnect copy, read once from its --version (as the probe
+    /// identity, never root) and kept for the life of this helper process.
+    private var openConnectProtocols: [String: [String]] = [:]
+
+    /// Whether the approved openconnect lists the fortinet protocol; nil when it cannot be read.
+    func openConnectSupportsFortinet(_ runtime: ActiveRuntime) -> Bool? {
+        let id = runtime.summary.id
+        if let known = openConnectProtocols[id] { return known.contains("fortinet") }
+        guard let output = try? Probe.run(runtime.executable, ["--version"], environment: RuntimeEnvironment.list(runtime.environment),
+                                          identity: configuration.probeIdentity, timeout: 10_000) else { return nil }
+        let protocols = RuntimeCapabilities.openConnectProtocols(version: output.text)
+        openConnectProtocols[id] = protocols
+        return protocols.contains("fortinet")
     }
 
     /// Checks shared by every client kind, before anything is prepared.
@@ -427,6 +450,52 @@ public final class HelperCore {
             let cleanup = GlobalProtectCleanup(token: token, routes: routes, dns: dns, host: host)
             cleanup.fail = { [weak runner] in queue.async { runner?.stop() } }
             return cleanup
+        }
+    }
+
+    /// Fortinet SSL VPN through the approved openconnect: config on fd 3, the password on stdin
+    /// (fd 4), the helper's vpnc-script for addresses, routes and the tunnel's DNS, and the
+    /// gateway's split DNS published by FortinetOpenConnectSession once the network is ready.
+    /// A trusted certificate becomes openconnect's SPKI pin only after the certificate the
+    /// gateway presented hashes to it; any other certificate stops here, before the password.
+    private func startFortinetOpenConnect(_ request: FortinetOpenConnectRequest, for client: Client) -> HelperResponse {
+        if let refusal = admit(request.connectionID, for: client) { return .failure(refusal) }
+        let runtime: ActiveRuntime
+        do { runtime = try store.loadActive(.openconnect) } catch { return .failure(Self.wrap(error)) }
+        guard openConnectSupportsFortinet(runtime) == true else {
+            return .failure(HelperFailure(.runtimeRejected, ServiceLanguage.text("O OpenConnect aprovado não lista o protocolo fortinet. Atualize-o e aprove de novo, ou escolha o openfortivpn nesta conexão.")))
+        }
+        let token = UUID().uuidString
+        let routes = GlobalProtectNetwork.routesFile(work: store.work, token: token)
+        var content: Data
+        let login: (server: String, username: String, password: String, pin: String?)
+        let internetServers: [String]?
+        do {
+            login = try request.validated()
+            internetServers = try request.internetDNS.map(ConnectionRules.internetDNS)
+            let script = try store.preparedVPNCScript()
+            content = Data(try OpenConnectConfigRenderer.renderFortinet(username: login.username, pin: login.pin, script: script).utf8)
+        } catch { return .failure(Self.wrap(error)) }
+        defer { content.resetBytes(in: 0..<content.count) }
+        var environment = runtime.environment
+        environment["GNUTLS_SYSTEM_PRIORITY_FILE"] = runtime.root + "/etc/gnutls.config"
+        // The split-DNS lines are read as text: always openconnect's own (untranslated) messages.
+        environment["LC_ALL"] = "C"
+        environment["TUNNELMAC_TOKEN"] = token
+        environment["TUNNELMAC_ROUTES"] = routes
+        environment["TUNNELMAC_PROTOCOL"] = "fortinet"
+        let dns = configuration.supplementalDNS, host = configuration.wireGuardHost, internetDNS = self.internetDNS
+        let secret = login.password
+        return launch(connectionID: request.connectionID, client: client, runtime: runtime, content: content, cookie: secret,
+                      supervisorArguments: ["--openconnect", runtime.executable, login.server], plan: LaunchPlan(clientArguments: [], mode: .none),
+                      secrets: secret.count >= 4 ? [secret] : [], token: token, environment: environment) { [queue] runner in
+            let session = FortinetOpenConnectSession(token: token, routes: routes, dns: dns, host: host)
+            session.emit = { [weak runner] line in queue.async { runner?.pump.enqueue(.line(line)) } }
+            session.fail = { [weak runner] in queue.async { runner?.stop() } }
+            guard let servers = internetServers else { return session }
+            let hold = InternetDNSHold(token: token, servers: servers, controller: internetDNS, trigger: GlobalProtectRules.networkReady)
+            hold.emit = session.emit
+            return SessionObservers([session, hold])
         }
     }
 

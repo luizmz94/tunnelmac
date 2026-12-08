@@ -4,7 +4,7 @@
 // Usage: VPNSupervisor [--cookie-fd] <client> [client arguments...]   (openfortivpn)
 //        VPNSupervisor --openvpn <client>                              (openvpn, no other argument)
 //        VPNSupervisor --wireguard <client>                            (wireguard-go, no other argument)
-//        VPNSupervisor --openconnect <client> <server>                 (openconnect, GlobalProtect)
+//        VPNSupervisor --openconnect <client> <server>                 (openconnect, GlobalProtect or Fortinet)
 //        VPNSupervisor --snx <client>                                  (snx-rs, Check Point, no other argument)
 //   fd 0      control channel: "STOP\n" or EOF requests a normal stop
 //   fd 1, 2   output channel (the same socket as fd 0)

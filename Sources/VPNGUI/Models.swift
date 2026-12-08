@@ -73,6 +73,8 @@ extension Authentication {
 enum VPNProtocol: String, Codable, CaseIterable, Identifiable {
     case fortinet, openvpn, wireguard, globalProtect, checkPoint
     var id: String { rawValue }
+    /// Clients that can run this type (Fortinet: either, chosen in the profile).
+    var runtimes: [RuntimeKind] { self == .fortinet ? FortinetClient.allCases.map(\.runtime) : [runtime] }
     var title: String {
         switch self {
         case .fortinet: return "Fortinet SSL VPN"
@@ -82,6 +84,7 @@ enum VPNProtocol: String, Codable, CaseIterable, Identifiable {
         case .checkPoint: return "Check Point"
         }
     }
+    /// The client of the type; Fortinet connections choose theirs (`Connection.runtime`).
     var runtime: RuntimeKind {
         switch self {
         case .fortinet: return .openfortivpn
@@ -91,6 +94,17 @@ enum VPNProtocol: String, Codable, CaseIterable, Identifiable {
         case .checkPoint: return .snxrs
         }
     }
+}
+
+/// Client that runs a Fortinet SSL VPN connection. Cadastros saved before the choice existed
+/// (no key in connections.json or in the backup) keep openfortivpn; new ones start with OpenConnect.
+enum FortinetClient: String, Codable, CaseIterable, Identifiable {
+    case openconnect, openfortivpn
+    var id: String { rawValue }
+    static let forNewConnections: FortinetClient = .openconnect
+    var runtime: RuntimeKind { self == .openconnect ? .openconnect : .openfortivpn }
+    var title: String { runtime.title }
+    var other: FortinetClient { self == .openconnect ? .openfortivpn : .openconnect }
 }
 
 /// Check Point connection settings. The password lives in the Keychain; nothing here is secret
@@ -192,12 +206,32 @@ struct Connection: Codable, Identifiable, Equatable {
     var allTraffic = false
     /// Check Point only.
     var checkPoint: CheckPointSettings?
+    /// Fortinet only: the chosen client. nil = saved before the choice existed (openfortivpn).
+    var fortinetClient: FortinetClient?
     var routedNetworks: [String] { internalNetworks ?? GlobalProtectRules.defaultInternalNetworks }
 
     var isOpenVPN: Bool { kind == .openvpn }
     var isWireGuard: Bool { kind == .wireguard }
     var isGlobalProtect: Bool { kind == .globalProtect }
     var isCheckPoint: Bool { kind == .checkPoint }
+    /// The Fortinet client this connection runs (openfortivpn when none was chosen).
+    var effectiveFortinetClient: FortinetClient { fortinetClient ?? .openfortivpn }
+    /// Fortinet connection run by OpenConnect (--protocol=fortinet).
+    var usesFortinetOpenConnect: Bool { kind == .fortinet && effectiveFortinetClient == .openconnect }
+    /// The VPN client the service runs for this connection.
+    var runtime: RuntimeKind { kind == .fortinet ? effectiveFortinetClient.runtime : kind.runtime }
+    /// What this Fortinet profile uses that the OpenConnect client of TunnelMac does not do yet;
+    /// nil when OpenConnect can run it. The profile and its Keychain items stay as they are.
+    var fortinetOpenConnectLimitation: String? {
+        guard kind == .fortinet else { return nil }
+        if authentication == .saml {
+            return String(localized: "O login SAML pelo navegador ainda não funciona com o OpenConnect no TunnelMac. Use o openfortivpn para esta conexão.")
+        }
+        if clientCertificate != nil {
+            return String(localized: "O certificado do cliente ainda não funciona com o OpenConnect no TunnelMac. Use o openfortivpn ou remova o certificado.")
+        }
+        return nil
+    }
     /// OpenVPN and WireGuard connections come from an imported profile file.
     var usesProfile: Bool { kind == .openvpn || kind == .wireguard }
     /// Whether connecting needs the password saved in the Keychain.
@@ -290,6 +324,8 @@ struct Connection: Codable, Identifiable, Equatable {
         } else { value.checkPoint = nil }
         if !isGlobalProtect { value.internalNetworks = nil }
         if !isGlobalProtect && !isCheckPoint { value.allTraffic = false }
+        // The choice belongs to Fortinet; a missing one stays missing (openfortivpn, as before).
+        if kind != .fortinet { value.fortinetClient = nil }
         do {
             value.server = try ConnectionRules.normalizedHost(server)
             try ConnectionRules.checkPort(port)
@@ -313,7 +349,7 @@ struct Connection: Codable, Identifiable, Equatable {
 extension Connection {
     enum CodingKeys: String, CodingKey {
         case id, name, server, port, realm, username, authentication, trustedCertificate, clientCertificate, kind, openVPN, wireGuard
-        case internalNetworks, allTraffic, checkPoint
+        case internalNetworks, allTraffic, checkPoint, fortinetClient
     }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -332,6 +368,8 @@ extension Connection {
         internalNetworks = try values.decodeIfPresent([String].self, forKey: .internalNetworks)
         allTraffic = try values.decodeIfPresent(Bool.self, forKey: .allTraffic) ?? false
         checkPoint = try values.decodeIfPresent(CheckPointSettings.self, forKey: .checkPoint)
+        // An unknown value (a newer client) is not guessed: the cadastro keeps openfortivpn.
+        fortinetClient = (try? values.decodeIfPresent(FortinetClient.self, forKey: .fortinetClient)) ?? nil
     }
 }
 

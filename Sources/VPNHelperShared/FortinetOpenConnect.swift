@@ -1,0 +1,300 @@
+import Foundation
+import Darwin
+import Security
+import CryptoKit
+
+// Fortinet SSL VPN through OpenConnect (--protocol=fortinet), next to openfortivpn: the profile
+// chooses the client. openconnect stays responsible for the login, TLS, tunnel and logout; the
+// helper's vpnc-script (the GlobalProtect one) configures addresses, routes and the tunnel's DNS,
+// and the helper publishes the split DNS that openconnect only reports.
+//
+// Read in OpenConnect's fortinet.c, script.c and library.c (master, December 2026; 9.21 behaves
+// the same for these paths):
+// - the realm is a form field of POST /remote/logincheck, taken from "?realm=" of the login URL;
+// - a second factor (tokeninfo) asks for a "Code:" field; with --non-inter and nothing more on
+//   stdin openconnect prints "User input required in non-interactive mode";
+// - a wrong password is "Invalid credentials; try again." (HTTP 405), then the same prompt;
+// - each <split-dns domains=… dnsserver1=… dnsserver2=…/> prints, during the configuration fetch
+//   and before the tunnel exists, "WARNING: Got split-DNS domains <list> (not yet implemented)"
+//   and one "WARNING: Got split-DNS server <ip> (not yet implemented)" per dnsserverN, in order;
+//   the values never reach the vpnc-script (CISCO_SPLIT_DNS stays unset);
+// - <dns ip=…> becomes INTERNAL_IP4_DNS ("Got IPv4 DNS server <ip>"), <dns domain=…> the search
+//   domain (CISCO_DEF_DOMAIN);
+// - --servercert sha256:/pin-sha256: hash the public key (SPKI), never the whole certificate.
+
+/// A Fortinet session through openconnect. Only password logins: SAML and client certificates
+/// stay with openfortivpn (the editor explains it and offers to switch).
+public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
+    public var connectionID: UUID
+    public var host: String
+    public var port: Int
+    /// FortiGate realm; nil or empty when the gateway has none.
+    public var realm: String?
+    public var username: String
+    public var password: String
+    /// SHA-256 of the whole gateway certificate the profile trusts (openfortivpn's trusted-cert);
+    /// empty = the system's validation.
+    public var trustedCertificate: String
+    /// With `trustedCertificate`: the certificate the gateway presented to the app (DER). The
+    /// helper checks that it hashes to `trustedCertificate` before deriving openconnect's pin.
+    public var gatewayCertificate: Data?
+    /// "DNS da internet" chosen in the app; nil = leave the system DNS alone.
+    public var internetDNS: [String]?
+    public init(connectionID: UUID, host: String, port: Int, realm: String?, username: String, password: String,
+                trustedCertificate: String, gatewayCertificate: Data?, internetDNS: [String]? = nil) {
+        self.connectionID = connectionID; self.host = host; self.port = port; self.realm = realm
+        self.username = username; self.password = password; self.trustedCertificate = trustedCertificate
+        self.gatewayCertificate = gatewayCertificate; self.internetDNS = internetDNS
+    }
+
+    /// Validation run by the helper. Returns openconnect's server argument, its user name, the
+    /// password it reads on stdin and the SPKI pin (nil: the system's trust anchors).
+    public func validated() throws -> (server: String, username: String, password: String, pin: String?) {
+        let server = try OpenConnectConfigRenderer.fortinetServer(host: host, port: port, realm: realm ?? "")
+        guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Perfil por senha exige usuário e senha.")) }
+        try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
+        guard GlobalProtectRules.isValidPassword(password) else {
+            throw RuleViolation(ServiceLanguage.text("Perfil por senha exige usuário e senha."))
+        }
+        if let internetDNS { _ = try ConnectionRules.internetDNS(internetDNS) }
+        let trusted = try ConnectionRules.normalizedCertificate(trustedCertificate)
+        guard !trusted.isEmpty else { return (server, username, password, nil) }
+        guard let gatewayCertificate else {
+            throw RuleViolation(ServiceLanguage.text("O certificado do gateway não foi conferido antes da conexão."))
+        }
+        let pin = try FortinetCertificatePin.pin(certificate: gatewayCertificate, trustedSHA256: trusted)
+        return (server, username, password, pin)
+    }
+}
+
+/// The profile's trusted SHA-256 is openfortivpn's: the digest of the whole certificate (DER).
+/// openconnect pins the public key instead. The pin is derived only from a certificate whose
+/// whole-certificate digest is the trusted one, so the connection stays bound to it.
+public enum FortinetCertificatePin {
+    public static let maximumCertificate = 64 * 1024
+
+    /// Lowercase hex SHA-256 of the whole certificate.
+    public static func certificateSHA256(_ der: Data) -> String {
+        SHA256.hash(data: der).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// "pin-sha256" value (base64 SHA-256 of the SubjectPublicKeyInfo) of `der`, after checking
+    /// that `der` is a certificate whose whole digest is `trustedSHA256`.
+    public static func pin(certificate der: Data, trustedSHA256: String) throws -> String {
+        let trusted = try ConnectionRules.normalizedCertificate(trustedSHA256)
+        guard !trusted.isEmpty, !der.isEmpty, der.count <= maximumCertificate,
+              SecCertificateCreateWithData(nil, der as CFData) != nil else {
+            throw RuleViolation(ServiceLanguage.text("Certificado do gateway em formato inesperado."))
+        }
+        guard certificateSHA256(der) == trusted else {
+            throw RuleViolation(ServiceLanguage.text("O certificado apresentado pelo gateway não é o confiado neste perfil; nada foi enviado ao gateway."))
+        }
+        return Data(SHA256.hash(data: try subjectPublicKeyInfo(der))).base64EncodedString()
+    }
+
+    /// The SubjectPublicKeyInfo element of a DER X.509 certificate, exactly as encoded.
+    /// TBSCertificate ::= SEQUENCE { [0] version OPTIONAL, serialNumber, signature, issuer,
+    /// validity, subject, subjectPublicKeyInfo, … }
+    public static func subjectPublicKeyInfo(_ der: Data) throws -> Data {
+        let bytes = [UInt8](der)
+        let invalid = RuleViolation(ServiceLanguage.text("Certificado do gateway em formato inesperado."))
+        func element(at offset: Int, limit: Int) throws -> (tag: UInt8, content: Int, end: Int) {
+            guard offset + 2 <= limit else { throw invalid }
+            let tag = bytes[offset]
+            var length = Int(bytes[offset + 1]), header = 2
+            if length & 0x80 != 0 {
+                let count = length & 0x7f
+                guard (1...4).contains(count), offset + 2 + count <= limit else { throw invalid }
+                length = 0
+                for index in 0..<count { length = length << 8 | Int(bytes[offset + 2 + index]) }
+                header += count
+            }
+            guard length >= 0, offset + header + length <= limit else { throw invalid }
+            return (tag, offset + header, offset + header + length)
+        }
+        let certificate = try element(at: 0, limit: bytes.count)
+        guard certificate.tag == 0x30, certificate.end == bytes.count else { throw invalid }
+        let tbs = try element(at: certificate.content, limit: certificate.end)
+        guard tbs.tag == 0x30 else { throw invalid }
+        var cursor = tbs.content
+        var field = try element(at: cursor, limit: tbs.end)
+        if field.tag == 0xa0 { cursor = field.end; field = try element(at: cursor, limit: tbs.end) }
+        // serialNumber, signature, issuer, validity, subject.
+        for expected: UInt8 in [0x02, 0x30, 0x30, 0x30, 0x30] {
+            guard field.tag == expected else { throw invalid }
+            cursor = field.end
+            field = try element(at: cursor, limit: tbs.end)
+        }
+        guard field.tag == 0x30 else { throw invalid }
+        return Data(bytes[cursor..<field.end])
+    }
+}
+
+/// Split DNS that openconnect reports for a Fortinet gateway, grouped as the gateway sent it:
+/// each "domains" line opens a group and the "server" lines after it belong to that group.
+/// Values come from the gateway: only plain domain names and literal IPv4 addresses pass.
+/// The output is read in the C locale (the helper sets LC_ALL=C), so the texts are fixed.
+public struct FortinetSplitDNS: Equatable, Sendable {
+    public struct Group: Equatable, Sendable {
+        public var domains: [String]
+        public var servers: [String]
+        public init(domains: [String], servers: [String]) { self.domains = domains; self.servers = servers }
+    }
+    public static let maximumGroups = 16
+    public static let maximumDomains = 16
+    /// macOS resolvers use the first three; the fourth is kept as a spare like the vpnc-script.
+    public static let maximumServers = 4
+
+    private struct Pending: Equatable, Sendable {
+        var domains: [String]
+        var servers: [String] = []
+        /// Server lines seen for this group, valid or not.
+        var serverLines = 0
+    }
+    private var pending: [Pending] = []
+    /// "Got IPv4 DNS server": the tunnel's own DNS (INTERNAL_IP4_DNS).
+    public private(set) var tunnelServers: [String] = []
+    /// Values that failed validation, server lines without a group, groups past the limits.
+    public private(set) var ignored = 0
+
+    public init() {}
+
+    static let domainsPattern = #"^WARNING: Got split-DNS domains (.+) \(not yet implemented\)$"#
+    static let serverPattern = #"^WARNING: Got split-DNS server (\S+) \(not yet implemented\)$"#
+    static let tunnelServerPattern = #"^Got IPv4 DNS server (\S+)$"#
+
+    /// Whether openconnect reported any split DNS at all.
+    public var announced: Bool { !pending.isEmpty }
+
+    public mutating func feed(_ line: String) {
+        let line = line.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
+        if let list = Self.capture(Self.domainsPattern, in: line) {
+            guard pending.count < Self.maximumGroups * 2 else { ignored += 1; return }
+            var domains: [String] = []
+            for raw in list.components(separatedBy: CharacterSet(charactersIn: ",; ")) where !raw.isEmpty {
+                let domain = raw.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+                guard Self.validDomain(domain) else { ignored += 1; continue }
+                if !domains.contains(domain) && domains.count < Self.maximumDomains { domains.append(domain) }
+            }
+            pending.append(Pending(domains: domains))
+        } else if let value = Self.capture(Self.serverPattern, in: line) {
+            // A server line belongs to the group of the last domains line; without one it is unusable.
+            guard !pending.isEmpty else { ignored += 1; return }
+            pending[pending.count - 1].serverLines += 1
+            guard let server = Self.ipv4(value) else { ignored += 1; return }
+            if !pending[pending.count - 1].servers.contains(server) && pending[pending.count - 1].servers.count < Self.maximumServers {
+                pending[pending.count - 1].servers.append(server)
+            }
+        } else if let value = Self.capture(Self.tunnelServerPattern, in: line), let server = Self.ipv4(value) {
+            if !tunnelServers.contains(server) && tunnelServers.count < Self.maximumServers { tunnelServers.append(server) }
+        }
+    }
+
+    /// The resolvers to publish, one per group, in the gateway's order:
+    /// - a group whose server lines were all invalid (an IPv6 copy of an IPv4 group) is dropped;
+    /// - identical groups (the ipv4 and ipv6 sections repeat them) count once;
+    /// - a domain already answered by an earlier group stays with that group;
+    /// - a group without any server line uses the tunnel's DNS (FortiOS: "use the tunnel DNS"),
+    ///   only for domains no group with its own servers announced.
+    public var groups: [Group] {
+        var result: [Group] = []
+        var claimed = Set<String>()
+        let explicitDomains = Set(pending.filter { !$0.servers.isEmpty }.flatMap(\.domains))
+        for group in pending where !group.domains.isEmpty {
+            let servers: [String]
+            if !group.servers.isEmpty { servers = group.servers }
+            else if group.serverLines == 0, !tunnelServers.isEmpty { servers = tunnelServers }
+            else { continue }
+            let domains = group.domains.filter { domain in
+                !claimed.contains(domain) && (!group.servers.isEmpty || !explicitDomains.contains(domain))
+            }
+            guard !domains.isEmpty else { continue }
+            if let index = result.firstIndex(where: { $0.servers == servers }) {
+                result[index].domains += domains.filter { !result[index].domains.contains($0) }
+            } else if result.count < Self.maximumGroups {
+                result.append(Group(domains: domains, servers: servers))
+            } else { continue }
+            claimed.formUnion(domains)
+        }
+        return result
+    }
+
+    /// Groups that used the tunnel's DNS because the gateway named no server for them.
+    public var usesTunnelServers: Bool {
+        pending.contains { !$0.domains.isEmpty && $0.serverLines == 0 } && !tunnelServers.isEmpty
+    }
+
+    static func capture(_ pattern: String, in line: String) -> String? {
+        guard line.utf8.count <= 4096,
+              let regex = try? NSRegularExpression(pattern: pattern),
+              let match = regex.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)),
+              let range = Range(match.range(at: 1), in: line) else { return nil }
+        return String(line[range])
+    }
+
+    /// Canonical dotted IPv4, never 0.0.0.0, multicast or broadcast.
+    static func ipv4(_ value: String) -> String? {
+        var address = in_addr()
+        guard inet_pton(AF_INET, value, &address) == 1 else { return nil }
+        let host = UInt32(bigEndian: address.s_addr)
+        guard host != 0, host >> 28 != 0xe, host != .max else { return nil }
+        var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+        inet_ntop(AF_INET, &address, &buffer, socklen_t(buffer.count))
+        let canonical = String(cString: buffer)
+        return canonical == value ? canonical : nil
+    }
+
+    public static func validDomain(_ value: String) -> Bool {
+        guard !value.isEmpty, value.count <= 253 else { return false }
+        let labels = value.split(separator: ".", omittingEmptySubsequences: false)
+        return labels.allSatisfy { label in
+            !label.isEmpty && label.count <= 63 && !label.hasPrefix("-") && !label.hasSuffix("-")
+                && label.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+        }
+    }
+}
+
+/// Per-group resolver keys of a session: "<token>_<n>" next to the vpnc-script's "<token>".
+public enum SupplementalDNSKey {
+    public static func group(_ token: String, _ index: Int) -> String { "\(token)_\(index)" }
+    /// The session a resolver key belongs to (session tokens are UUIDs, without "_").
+    public static func owner(_ key: String) -> String { key.split(separator: "_", maxSplits: 1).first.map(String.init) ?? key }
+}
+
+extension OpenConnectConfigRenderer {
+    /// Positional server argument of a Fortinet session: host or host:port (443 omitted), and the
+    /// login page with "?realm=" when the gateway uses a realm (openconnect reads it from there).
+    public static func fortinetServer(host: String, port: Int, realm: String) throws -> String {
+        let server = try self.server(host: host, port: port)
+        try ConnectionRules.checkRealm(realm)
+        return realm.isEmpty ? server : "https://\(server)/remote/login?realm=\(realm)"
+    }
+
+    /// openconnect configuration of a Fortinet session (fd 3). The password goes on stdin only;
+    /// `pin` is the SPKI pin derived from the trusted certificate, never the profile's digest.
+    public static func renderFortinet(username: String, pin: String?, script: String) throws -> String {
+        try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
+        guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Informe o usuário.")) }
+        guard script.hasPrefix("/"), script.range(of: #"^[A-Za-z0-9/._-]+$"#, options: .regularExpression) != nil else {
+            throw RuleViolation(ServiceLanguage.text("Script de rede inválido."))
+        }
+        var content = "protocol=fortinet\nnon-inter\ndisable-ipv6\nno-system-trust\ncafile=\(caFile)\n"
+        content += "user=\(username)\n"
+        if let pin {
+            guard let raw = Data(base64Encoded: pin), raw.count == 32 else {
+                throw RuleViolation(ServiceLanguage.text("Certificado do gateway em formato inesperado."))
+            }
+            content += "servercert=pin-sha256:\(raw.base64EncodedString())\n"
+        }
+        content += "script=\(script)\n"
+        return content
+    }
+}
+
+extension RuntimeCapabilities {
+    /// Protocols listed by `openconnect --version` ("Supported protocols: anyconnect (default) nc gp …").
+    public static func openConnectProtocols(version: String) -> [String] {
+        guard let line = version.split(separator: "\n").first(where: { $0.hasPrefix("Supported protocols:") }) else { return [] }
+        return line.dropFirst("Supported protocols:".count).split(whereSeparator: { $0 == " " || $0 == "," }).map(String.init).filter { !$0.hasPrefix("(") }
+    }
+}

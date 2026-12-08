@@ -33,12 +33,16 @@ protocol SessionTransport: AnyObject {
     var unavailableReason: String? { get }
     /// nil when sessions of this client may start (service ready and its copy approved).
     func unavailableReason(for kind: RuntimeKind) -> String?
+    /// nil when this connection's client may start (Fortinet: the chosen client and, for
+    /// OpenConnect, its fortinet protocol).
+    func unavailableReason(for connection: Connection) -> String?
     var capabilities: RuntimeCapabilities? { get }
     func start(_ request: ConnectionRequest, completion: @escaping (Result<(String, LaunchPlan), HelperFailure>) -> Void)
     func startOpenVPN(_ request: OpenVPNRequest, completion: @escaping (Result<(String, LaunchPlan), HelperFailure>) -> Void)
     func startWireGuard(_ request: WireGuardRequest, completion: @escaping (Result<(String, LaunchPlan), HelperFailure>) -> Void)
     func startGlobalProtect(_ request: GlobalProtectRequest, completion: @escaping (Result<(String, LaunchPlan), HelperFailure>) -> Void)
     func startCheckPoint(_ request: CheckPointRequest, completion: @escaping (Result<(String, LaunchPlan), HelperFailure>) -> Void)
+    func startFortinetOpenConnect(_ request: FortinetOpenConnectRequest, completion: @escaping (Result<(String, LaunchPlan), HelperFailure>) -> Void)
     func stop(_ token: String, completion: @escaping (HelperFailure?) -> Void)
 }
 
@@ -170,6 +174,16 @@ final class ServiceController: ObservableObject, SessionTransport {
         return String(localized: "\(problem) Em Configurações › Serviço privilegiado, use Aprovar \(kind.title)… (requer administrador).")
     }
     var capabilities: RuntimeCapabilities? { status?.runtime?.capabilities }
+    func unavailableReason(for connection: Connection) -> String? {
+        if let reason = unavailableReason(for: connection.runtime) { return reason }
+        guard connection.usesFortinetOpenConnect else { return nil }
+        return Self.fortinetProblem(status)
+    }
+    /// The approved OpenConnect cannot run Fortinet: how to fix it or switch client.
+    nonisolated static func fortinetProblem(_ status: HelperStatus?) -> String? {
+        guard let runtime = status?.openConnectRuntime, status?.openConnectFortinet == false else { return nil }
+        return String(localized: "O OpenConnect \(runtime.version) aprovado não lista o protocolo Fortinet. Atualize com brew upgrade openconnect e aprove de novo em Serviço privilegiado, ou escolha o openfortivpn nesta conexão.")
+    }
 
     var bundleLocationWarning: String? {
         let path = Bundle.main.bundleURL.path
@@ -494,6 +508,20 @@ final class ServiceController: ObservableObject, SessionTransport {
             completion(.failure(HelperFailure(.unavailable, unavailableReason(for: .wireguard) ?? String(localized: "Serviço indisponível.")))); return
         }
         client.request(.startWireGuard(request), timeout: 30) { result in
+            switch result {
+            case .success(.started(let token, let plan)): completion(.success((token, plan)))
+            case .success(.failure(let failure)), .failure(let failure): completion(.failure(failure))
+            case .success: completion(.failure(HelperFailure(.invalidRequest, String(localized: "Resposta inesperada do serviço."))))
+            }
+        }
+    }
+
+    func startFortinetOpenConnect(_ request: FortinetOpenConnectRequest, completion: @escaping (Result<(String, LaunchPlan), HelperFailure>) -> Void) {
+        let problem = unavailableReason(for: .openconnect) ?? Self.fortinetProblem(status)
+        guard problem == nil, let client else {
+            completion(.failure(HelperFailure(.unavailable, problem ?? String(localized: "Serviço indisponível.")))); return
+        }
+        client.request(.startFortinetOpenConnect(request), timeout: 30) { result in
             switch result {
             case .success(.started(let token, let plan)): completion(.success((token, plan)))
             case .success(.failure(let failure)), .failure(let failure): completion(.failure(failure))

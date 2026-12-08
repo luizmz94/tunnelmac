@@ -27,6 +27,11 @@ struct ProtocolCatalog {
             }
         }
 
+        /// Client named next to a problem: Fortinet runs either client, chosen in the profile.
+        func clientTitle(in locale: Locale) -> String {
+            kind == .fortinet ? LocalizedStringResource("OpenConnect ou openfortivpn").string(in: locale) : kind.runtime.title
+        }
+
         static func == (lhs: Entry, rhs: Entry) -> Bool { lhs.id == rhs.id && lhs.kind == rhs.kind }
     }
 
@@ -38,10 +43,10 @@ struct ProtocolCatalog {
         switch kind {
         case .fortinet:
             return Entry(id: kind.rawValue, kind: kind, tileSubtitle: "FortiGate",
-                         about: "Gateway FortiGate, o mesmo usado pelo FortiClient. Conecta pelo openfortivpn.",
-                         authentication: "Usuário e senha, SAML no navegador e certificado do cliente.",
-                         requires: "Gateway (host, porta e realm).",
-                         hint: "Gateway FortiGate, com usuário e senha, SAML ou certificado. Pede o gateway.")
+                         about: "Gateway FortiGate, o mesmo usado pelo FortiClient. Conecta pelo OpenConnect ou pelo openfortivpn.",
+                         authentication: "Usuário e senha; SAML e certificado só pelo openfortivpn.",
+                         requires: "Gateway (host, porta e realm) e o cliente VPN.",
+                         hint: "Gateway FortiGate, pelo OpenConnect ou pelo openfortivpn, com usuário e senha, SAML ou certificado. Pede o gateway.")
         case .openvpn:
             return Entry(id: kind.rawValue, kind: kind, tileSubtitle: "Perfil .ovpn",
                          about: "Perfil .ovpn ou pasta .visc do Viscosity (também em .zip), importado com os certificados.",

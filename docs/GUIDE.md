@@ -46,6 +46,15 @@ location, inventoried and integrity-checked before every connection.
 ## Usage
 
 Use **+** → **Fortinet SSL VPN** to save a host, port, username and password or SAML authentication.
+Each Fortinet connection chooses its **Cliente VPN**: **OpenConnect** (`--protocol=fortinet`,
+preselected for new connections) or **openfortivpn**. Connections saved before this choice
+existed keep openfortivpn until you change it. With OpenConnect, TunnelMac's network script
+sets the address and the gateway's routes, and the helper publishes each split-DNS group the
+gateway announces (its domains with its own servers) as a per-domain resolver, so the Mac's
+default DNS is untouched; without split DNS nothing is published and the log says so.
+OpenConnect currently covers username and password (realm and port included): SAML, a client
+certificate or a second factor (code/token) need openfortivpn, and the editor offers to switch.
+The app never retries a failed login with the other client by itself.
 Passwords are stored in Keychain. Each profile has its own session, timer and
 in-memory log. Multiple sessions may coexist; overlapping routes and DNS are not
 resolved automatically. Closing the window (X/⌘W) leaves menu bar and VPNs running.
@@ -232,6 +241,12 @@ A Fortinet connection can use a client certificate from your Keychain (FortiClie
 "Certificado do Cliente"); macOS may ask to let TunnelMac use the key on each
 connection. No OTP/PIN form is implemented. Gateway certificate failures require
 explicit review and approval of the profile's trusted digest; TLS is not disabled.
+
+The trusted digest is the SHA-256 of the whole certificate (openfortivpn's `trusted-cert`).
+With OpenConnect, which pins the public key instead, the app first reads the certificate the
+gateway presents (no credential is sent), the helper checks that its SHA-256 is the trusted
+one and only then passes OpenConnect the `pin-sha256` of that certificate's key. A different
+certificate stops the connection before the password leaves the Mac.
 
 ## Settings
 

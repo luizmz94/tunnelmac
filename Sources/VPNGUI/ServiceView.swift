@@ -169,7 +169,7 @@ struct ServicePanel: View {
         case .openfortivpn: return "openfortivpn (Fortinet)"
         case .openvpn: return "OpenVPN"
         case .wireguard: return "WireGuard (wireguard-go)"
-        case .openconnect: return "GlobalProtect (OpenConnect)"
+        case .openconnect: return "OpenConnect (GlobalProtect, Fortinet)"
         case .snxrs: return "Check Point (snx-rs)"
         }
     }

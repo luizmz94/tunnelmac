@@ -166,7 +166,7 @@ from Homebrew. Thanks to their authors and contributors.
 
 | Protocol | Client | License |
 | --- | --- | --- |
-| Fortinet SSL VPN | [**openfortivpn**](https://github.com/adrienverge/openfortivpn) by Adrien Vergé and contributors | GPL-3.0 |
+| Fortinet SSL VPN | [**OpenConnect**](https://www.infradead.org/openconnect/) (default for new connections) or [**openfortivpn**](https://github.com/adrienverge/openfortivpn) by Adrien Vergé and contributors, chosen per connection | LGPL-2.1 / GPL-3.0 |
 | OpenVPN | [**OpenVPN**](https://github.com/OpenVPN/openvpn) by OpenVPN Inc. and contributors | GPL-2.0 |
 | WireGuard | [**wireguard-go**](https://git.zx2c4.com/wireguard-go) by Jason A. Donenfeld and the WireGuard contributors | MIT |
 | GlobalProtect | [**OpenConnect**](https://www.infradead.org/openconnect/) by David Woodhouse and contributors | LGPL-2.1 |

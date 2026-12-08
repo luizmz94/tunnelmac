@@ -7,7 +7,7 @@ enum MenuBarSearch {
     static func matches(_ connection: Connection, _ query: String) -> Bool {
         let terms = query.split(whereSeparator: \.isWhitespace)
         guard !terms.isEmpty else { return true }
-        let haystack = [connection.name, connection.endpoint, connection.kind.title, connection.kind.runtime.title].joined(separator: " ")
+        let haystack = [connection.name, connection.endpoint, connection.kind.title, connection.runtime.title].joined(separator: " ")
         return terms.allSatisfy { haystack.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
     }
 

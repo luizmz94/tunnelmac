@@ -1,5 +1,17 @@
 # Changelog
 
+## Não publicado
+
+- Fortinet SSL VPN: each connection chooses its client in a new **Cliente VPN** selector,
+  OpenConnect (`--protocol=fortinet`, preselected for new connections) or openfortivpn.
+  Existing connections and connections from older backups keep openfortivpn. With
+  OpenConnect the helper's network script sets addresses and the gateway's routes, and the
+  split DNS that OpenConnect only reports is published per group (each group's domains with
+  its own servers), keeping the Mac's default DNS. The profile's trusted SHA-256 (whole
+  certificate) is checked before any credential is sent and only then turned into
+  OpenConnect's public-key pin. SAML, client certificates and second-factor prompts stay
+  with openfortivpn; the editor explains it and offers to switch. Helper protocol 11.
+
 ## 1.3.2 — 2026-11-03
 
 - Homebrew: `brew upgrade` quits TunnelMac by itself (asking Desconectar e sair? when

@@ -92,7 +92,7 @@ struct ServiceOnboardingSheet: View {
         _service = ObservedObject(wrappedValue: model.service)
         _versions = StateObject(wrappedValue: versions ?? model.clientVersions)
         // Clients with saved connections start checked; installed ones join on the first check.
-        _chosen = State(initialValue: chosen ?? Set(model.data.connections.map(\.kind.runtime)))
+        _chosen = State(initialValue: chosen ?? Set(model.data.connections.map(\.runtime)))
         self.forced = forcedStep
         self.finish = finish
     }
@@ -324,7 +324,7 @@ struct ServiceOnboardingSheet: View {
                     .foregroundStyle(selected ? Color.accentColor : Color.secondary)
                 ProtocolIcon(kind: protocolKind, size: 22)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(protocolKind.title).font(.body.weight(.medium))
+                    Text(kind == .openconnect ? String(localized: "GlobalProtect e Fortinet") : protocolKind.title).font(.body.weight(.medium))
                     Text(kind.executableName).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 8)
