@@ -456,8 +456,9 @@ public final class HelperCore {
     /// Fortinet SSL VPN through the approved openconnect: config on fd 3, the password on stdin
     /// (fd 4), the helper's vpnc-script for addresses, routes and the tunnel's DNS, and the
     /// gateway's split DNS published by FortinetOpenConnectSession once the network is ready.
-    /// A trusted certificate becomes openconnect's SPKI pin only after the certificate the
-    /// gateway presented hashes to it; any other certificate stops here, before the password.
+    /// The certificate the app approved (by the profile's SHA-256 or by macOS) becomes
+    /// openconnect's SPKI pin, its only source of trust (no CA file); a certificate that does
+    /// not hash to the profile's SHA-256 stops here, before the password.
     private func startFortinetOpenConnect(_ request: FortinetOpenConnectRequest, for client: Client) -> HelperResponse {
         if let refusal = admit(request.connectionID, for: client) { return .failure(refusal) }
         let runtime: ActiveRuntime
@@ -468,13 +469,12 @@ public final class HelperCore {
         let token = UUID().uuidString
         let routes = GlobalProtectNetwork.routesFile(work: store.work, token: token)
         var content: Data
-        let login: (server: String, username: String, password: String, pin: String?)
+        let login: (server: String, password: String, content: String)
         let internetServers: [String]?
         do {
-            login = try request.validated()
             internetServers = try request.internetDNS.map(ConnectionRules.internetDNS)
-            let script = try store.preparedVPNCScript()
-            content = Data(try OpenConnectConfigRenderer.renderFortinet(username: login.username, pin: login.pin, script: script).utf8)
+            login = try request.launchConfiguration(script: try store.preparedVPNCScript())
+            content = Data(login.content.utf8)
         } catch { return .failure(Self.wrap(error)) }
         defer { content.resetBytes(in: 0..<content.count) }
         var environment = runtime.environment

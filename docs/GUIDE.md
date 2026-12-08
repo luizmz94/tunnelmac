@@ -56,14 +56,17 @@ sets the address and the gateway's routes, and the DNS follows what the gateway 
 - **Search domain only** (no split DNS): the script publishes the tunnel's DNS servers for
   those domains, also per domain, and keeps them as search domains for short names. When a
   zone comes both ways, the split-DNS group wins and the search domain stays for short names.
+  This is redone whenever the script configures the network again; a normal reconnect keeps
+  the tunnel and leaves the resolvers as they were.
 - **Full tunnel** (the gateway routes everything): the script publishes the tunnel's DNS for
   every name while the VPN is up; the previous DNS returns when disconnecting.
 
 Without DNS domains nothing is published and the log says so.
 Before any credential is sent, the app checks the gateway's certificate: it must match the
 trusted SHA-256 saved in the profile, or, without one, macOS must trust it for that host. The
-helper then pins that certificate's key for OpenConnect, so the login only proceeds with the
-key that was approved.
+helper then pins that certificate's public key for OpenConnect, and the pin is its only source
+of trust (system trust off, no CA file): the login is bound to the approved public key, and a
+gateway presenting another key is refused before the password is used.
 OpenConnect currently covers username and password (realm and port included): SAML, a client
 certificate or a second factor (code/token) need openfortivpn, and the editor offers to switch.
 The app never retries a failed login with the other client by itself.

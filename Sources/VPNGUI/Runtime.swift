@@ -275,6 +275,12 @@ final class Session: ObservableObject, Identifiable {
     /// openconnect (--protocol=fortinet) messages, the helper's vpnc-script and its split-DNS
     /// lines. openconnect reconnects by itself; its exit is final. A refused password or a
     /// second factor (which --non-inter cannot answer) blocks retries and asks for a review.
+    /// openconnect lines that mean the gateway's certificate was refused (not the informational
+    /// "Server certificate verify failed" that precedes an acceptance by the pin).
+    nonisolated static func fortinetCertificateRefused(_ line: String) -> Bool {
+        line.range(of: #"(?i)fingerprint\(s\) specified via --servercert match|certificate.*(failed verification|didn't match|does not match)"#,
+                   options: .regularExpression) != nil
+    }
     func acceptFortinetOpenConnect(_ line: String) {
         // FortiGate sends DTLS heartbeats that openconnect 9.x does not know: each one is a
         // warning plus a hex dump. Harmless; explained once instead of flooding the log.
@@ -286,9 +292,10 @@ final class Session: ObservableObject, Identifiable {
             return
         }
         // "Server certificate verify failed: …" is only information: openconnect then accepts
-        // the gateway by the pinned key. The refusal is "Certificate from VPN server … failed
-        // verification".
-        if line.range(of: #"(?i)certificate.*(failed verification|didn't match|does not match)"#, options: .regularExpression) != nil {
+        // the gateway by the pinned key. A key that differs from the pin is "None of the N
+        // fingerprint(s) specified via --servercert match server's certificate: …" (9.21, main.c);
+        // other refusals are "Certificate from VPN server … failed verification".
+        if Self.fortinetCertificateRefused(line) {
             certificateValidationFailed = true
             retryBlocked = true
             if suggestedCertificate == nil { suggestedCertificate = probedCertificate }

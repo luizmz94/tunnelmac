@@ -39305,6 +39305,40 @@
         }
       }
     },
+    "[!] Não foi possível dar prioridade ao DNS do split DNS para %@; o DNS geral do túnel também responde por esses domínios.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Das Split-DNS für %@ konnte nicht vorrangig gesetzt werden; das allgemeine DNS des Tunnels antwortet ebenfalls für diese Domains."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Could not give priority to the split-DNS server for %@; the tunnel's general DNS also answers for those domains."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] No se pudo dar prioridad al DNS del split DNS para %@; el DNS general del túnel también responde por esos dominios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Impossible de donner la priorité au DNS du split DNS pour %@ ; le DNS général du tunnel répond aussi pour ces domaines."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] %@ के लिए split DNS वाले DNS को प्राथमिकता नहीं दी जा सकी; टनल का सामान्य DNS भी इन डोमेन के लिए जवाब देता है।"
+          }
+        }
+      }
+    },
     "[!] Não foi possível definir o DNS da internet; a VPN segue com o DNS atual.": {
       "localizations": {
         "de": {

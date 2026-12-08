@@ -18,7 +18,7 @@ import VPNHelperShared
 /// "<token>"). A zone announced both ways goes to the explicit group only: it is taken out of
 /// the script's match domains (the script's resolver keeps the other zones and the search
 /// list for short names), so macOS never sees two resolvers for it. Done again whenever the
-/// script configures the network again.
+/// script configures the network again ("connect"); a normal reconnect leaves resolvers alone.
 final class FortinetOpenConnectSession: SessionObserver {
     private let token: String
     private let dns: SupplementalDNS
@@ -51,8 +51,9 @@ final class FortinetOpenConnectSession: SessionObserver {
         cleanup.clientOutput(line)
         if line.hasPrefix("[#] DNS da VPN (") { scriptDNS = true }
         if applied {
-            // The script configured the network again (openconnect reconnected): its resolver
-            // came back with every search domain.
+            // The script configured the network again ("connect" after the tunnel was rebuilt):
+            // its resolver came back with every search domain. A plain "reconnect" reports
+            // nothing here and changes no resolver.
             if line.hasPrefix(GlobalProtectRules.networkReady) { reconcileScriptDNS() }
             return
         }
@@ -112,30 +113,52 @@ final class FortinetOpenConnectSession: SessionObserver {
         if !published.isEmpty { dns.flush() }
     }
 
-    /// Takes the zones of the published groups out of the script's resolver. When none is left,
-    /// the script's resolver is removed and its search list moves to the first group, so short
-    /// names keep working. A full tunnel ("" matches every name) needs nothing: a more specific
-    /// domain always wins over it.
+    /// Takes the zones of the published groups out of the script's resolver. Names are compared
+    /// in canonical form on both sides (lowercase, no trailing dot). When no zone is left, the
+    /// script's search list is first written to the first group and read back; only then is the
+    /// script's resolver removed, so short names never stop working. A full tunnel ("" matches
+    /// every name) needs nothing: a more specific domain always wins over it.
+    ///
+    /// Runs when the script configures the network ("connect", which reports networkReady). On a
+    /// normal reconnect openconnect keeps the tunnel and runs the script with "reconnect", which
+    /// changes no resolver: what was reconciled stays as it was.
     private func reconcileScriptDNS() {
         guard !explicitDomains.isEmpty, var script = dns.value(token: token),
               let match = script["SupplementalMatchDomains"] as? [String], !match.contains("") else { return }
-        let explicit = Set(explicitDomains)
-        let overlap = match.filter { explicit.contains($0.lowercased()) }
+        let explicit = Set(explicitDomains.map(Self.canonical))
+        let overlap = match.filter { explicit.contains(Self.canonical($0)) }
         guard !overlap.isEmpty else { return }
-        let remaining = match.filter { !explicit.contains($0.lowercased()) }
+        let remaining = match.filter { !explicit.contains(Self.canonical($0)) }
+        let names = overlap.map(Self.canonical).joined(separator: ", ")
         if remaining.isEmpty {
-            dns.remove(token: token)
-            if let search = script["SearchDomains"] as? [String], !search.isEmpty,
-               let first = published.first, var value = publishedValues[first] {
+            if let search = script["SearchDomains"] as? [String], !search.isEmpty {
+                guard let first = published.first, var value = publishedValues[first] else { return }
                 value["SearchDomains"] = search
-                if dns.set(token: first, value: value) { publishedValues[first] = value }
+                guard dns.set(token: first, value: value),
+                      (dns.value(token: first)?["SearchDomains"] as? [String]) == search else {
+                    // The group keeps its own value; the script's resolver stays as it was.
+                    if let previous = publishedValues[first] { _ = dns.set(token: first, value: previous) }
+                    emit(ServiceLanguage.text("[!] Não foi possível dar prioridade ao DNS do split DNS para \(names); o DNS geral do túnel também responde por esses domínios."))
+                    return
+                }
+                publishedValues[first] = value
             }
+            dns.remove(token: token)
         } else {
             script["SupplementalMatchDomains"] = remaining
-            guard dns.set(token: token, value: script) else { return }
+            guard dns.set(token: token, value: script) else {
+                emit(ServiceLanguage.text("[!] Não foi possível dar prioridade ao DNS do split DNS para \(names); o DNS geral do túnel também responde por esses domínios."))
+                return
+            }
         }
         dns.flush()
-        emit(ServiceLanguage.text("[i] \(overlap.joined(separator: ", ")) usa o DNS indicado no split DNS do gateway; o DNS geral do túnel fica para os demais domínios."))
+        emit(ServiceLanguage.text("[i] \(names) usa o DNS indicado no split DNS do gateway; o DNS geral do túnel fica para os demais domínios."))
+    }
+
+    /// Lowercase, without the trailing dot (the script accepts "CORP.EXAMPLE."; the parser
+    /// already stores "corp.example").
+    static func canonical(_ domain: String) -> String {
+        domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
     }
 
     /// Whether `server` leaves through the tunnel, adding a host route on it when needed.

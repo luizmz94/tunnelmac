@@ -68,6 +68,16 @@ public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
     }
 }
 
+extension FortinetOpenConnectRequest {
+    /// What the helper hands to openconnect, exactly: the server argument, the password for
+    /// stdin and the configuration written to fd 3 (pinned to the approved key, no CA file).
+    public func launchConfiguration(script: String) throws -> (server: String, password: String, content: String) {
+        let login = try validated()
+        let content = try OpenConnectConfigRenderer.renderFortinet(username: login.username, pin: login.pin, script: script)
+        return (login.server, login.password, content)
+    }
+}
+
 /// The profile's trusted SHA-256 is openfortivpn's: the digest of the whole certificate (DER).
 /// openconnect pins the public key instead. The pin is derived only from a certificate whose
 /// whole-certificate digest is the trusted one, so the connection stays bound to it.
@@ -300,23 +310,24 @@ extension OpenConnectConfigRenderer {
         return realm.isEmpty ? server : "https://\(server)/remote/login?realm=\(realm)"
     }
 
-    /// openconnect configuration of a Fortinet session (fd 3). The password goes on stdin only;
+    /// openconnect configuration of a Fortinet session (fd 3). The password goes on stdin only.
     /// `pin` is the SPKI pin of the certificate the app approved (by the profile's digest or by
-    /// macOS), never the profile's digest itself. The pin decides: the CA file never widens it.
-    public static func renderFortinet(username: String, pin: String?, script: String) throws -> String {
+    /// macOS), never the profile's digest itself, and it is the only source of trust: system
+    /// trust is off and no CA file is given, so GnuTLS always rejects the chain and openconnect
+    /// accepts the server only when its key matches the pin (its peer-certificate callback,
+    /// main.c in 9.21). A CA file would add trust anchors and a second way to accept the server.
+    public static func renderFortinet(username: String, pin: String, script: String) throws -> String {
         try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
         guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Informe o usuário.")) }
         guard script.hasPrefix("/"), script.range(of: #"^[A-Za-z0-9/._-]+$"#, options: .regularExpression) != nil else {
             throw RuleViolation(ServiceLanguage.text("Script de rede inválido."))
         }
-        var content = "protocol=fortinet\nnon-inter\ndisable-ipv6\nno-system-trust\ncafile=\(caFile)\n"
-        content += "user=\(username)\n"
-        if let pin {
-            guard let raw = Data(base64Encoded: pin), raw.count == 32 else {
-                throw RuleViolation(ServiceLanguage.text("Certificado do gateway em formato inesperado."))
-            }
-            content += "servercert=pin-sha256:\(raw.base64EncodedString())\n"
+        guard let raw = Data(base64Encoded: pin), raw.count == 32, raw.base64EncodedString() == pin else {
+            throw RuleViolation(ServiceLanguage.text("Certificado do gateway em formato inesperado."))
         }
+        var content = "protocol=fortinet\nnon-inter\ndisable-ipv6\nno-system-trust\n"
+        content += "user=\(username)\n"
+        content += "servercert=pin-sha256:\(pin)\n"
         content += "script=\(script)\n"
         return content
     }
