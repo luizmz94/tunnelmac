@@ -698,9 +698,11 @@ final class VPNManager: ObservableObject {
         launch(session, request: request, plan: plan)
     }
     /// Fortinet through OpenConnect. The gateway's certificate is checked first, with no
-    /// credential sent: a trusted SHA-256 must match the certificate it presents (the helper
-    /// checks it again and pins that certificate's key); without one, macOS must trust the chain.
-    /// Either failure stops here and offers the certificate seen, never the other client.
+    /// credential sent: a trusted SHA-256 must match the certificate it presents; without one,
+    /// macOS must conclusively trust the chain for this host. Either way the certificate that
+    /// passed goes to the helper, which pins its key, so the login is bound to the approved key
+    /// (openconnect's own CA file is never the deciding factor). A refused or inconclusive
+    /// check stops here and offers the certificate seen, never the other client.
     private func startFortinetOpenConnect(_ session: Session, connection: Connection, password: String?) {
         session.state = .authorizing
         changed?()
@@ -728,7 +730,7 @@ final class VPNManager: ObservableObject {
             if session.wantsDisconnect { end(session, exit: 0); return }
             let found = result.leaf.map(FortinetCertificatePin.certificateSHA256)
             session.probedCertificate = found
-            var certificate: Data?
+            let certificate: Data
             if !c.trustedCertificate.isEmpty {
                 guard let leaf = result.leaf, let found else {
                     let reason = result.error ?? String(localized: "sem resposta")
@@ -743,11 +745,18 @@ final class VPNManager: ObservableObject {
                     return
                 }
                 certificate = leaf
+            } else if result.trusted == true, let leaf = result.leaf {
+                certificate = leaf
             } else if result.trusted == false, let found {
                 session.certificateValidationFailed = true
                 session.retryBlocked = true
                 session.suggestedCertificate = found
                 end(session, exit: nil, error: String(localized: "O macOS não reconhece a cadeia do certificado do gateway. Nada foi enviado ao gateway; confira o SHA-256 …\(String(found.suffix(12))) com o administrador da VPN antes de confiar nele."))
+                return
+            } else {
+                // No conclusive answer (no handshake, or a decision without the certificate).
+                let reason = result.error ?? String(localized: "sem resposta")
+                end(session, exit: nil, error: String(localized: "Não foi possível conferir o certificado do gateway (\(reason)); nada foi enviado ao gateway."))
                 return
             }
             let request = FortinetOpenConnectRequest(connectionID: c.id, host: c.server, port: c.port, realm: c.realm.isEmpty ? nil : c.realm,

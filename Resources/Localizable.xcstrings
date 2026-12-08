@@ -40452,6 +40452,40 @@
         }
       }
     },
+    "[i] %@ usa o DNS indicado no split DNS do gateway; o DNS geral do túnel fica para os demais domínios.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ verwendet das im Split-DNS des Gateways angegebene DNS; das allgemeine DNS des Tunnels bleibt für die übrigen Domains."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ uses the DNS given in the gateway's split DNS; the tunnel's general DNS stays for the other domains."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ usa el DNS indicado en el split DNS del gateway; el DNS general del túnel queda para los demás dominios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ utilise le DNS indiqué dans le split DNS de la passerelle ; le DNS général du tunnel reste pour les autres domaines."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ गेटवे के split DNS में बताए गए DNS का उपयोग करता है; टनल का सामान्य DNS बाकी डोमेन के लिए रहता है।"
+          }
+        }
+      }
+    },
     "[i] %lld informação(ões) de split DNS do gateway ignorada(s) por formato inesperado ou sem domínio.": {
       "localizations": {
         "de": {

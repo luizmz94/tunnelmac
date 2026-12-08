@@ -33,10 +33,11 @@ public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
     public var username: String
     public var password: String
     /// SHA-256 of the whole gateway certificate the profile trusts (openfortivpn's trusted-cert);
-    /// empty = the system's validation.
+    /// empty = the certificate macOS trusted for this host when the app checked it.
     public var trustedCertificate: String
-    /// With `trustedCertificate`: the certificate the gateway presented to the app (DER). The
-    /// helper checks that it hashes to `trustedCertificate` before deriving openconnect's pin.
+    /// The certificate the gateway presented to the app (DER), checked before any credential:
+    /// it hashes to `trustedCertificate`, or macOS trusted it. Always required; the helper
+    /// pins its key, so the login only proceeds with the key that was approved.
     public var gatewayCertificate: Data?
     /// "DNS da internet" chosen in the app; nil = leave the system DNS alone.
     public var internetDNS: [String]?
@@ -48,8 +49,8 @@ public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
     }
 
     /// Validation run by the helper. Returns openconnect's server argument, its user name, the
-    /// password it reads on stdin and the SPKI pin (nil: the system's trust anchors).
-    public func validated() throws -> (server: String, username: String, password: String, pin: String?) {
+    /// password it reads on stdin and the SPKI pin of the approved certificate.
+    public func validated() throws -> (server: String, username: String, password: String, pin: String) {
         let server = try OpenConnectConfigRenderer.fortinetServer(host: host, port: port, realm: realm ?? "")
         guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Perfil por senha exige usuário e senha.")) }
         try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
@@ -58,11 +59,11 @@ public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
         }
         if let internetDNS { _ = try ConnectionRules.internetDNS(internetDNS) }
         let trusted = try ConnectionRules.normalizedCertificate(trustedCertificate)
-        guard !trusted.isEmpty else { return (server, username, password, nil) }
         guard let gatewayCertificate else {
             throw RuleViolation(ServiceLanguage.text("O certificado do gateway não foi conferido antes da conexão."))
         }
-        let pin = try FortinetCertificatePin.pin(certificate: gatewayCertificate, trustedSHA256: trusted)
+        let pin = trusted.isEmpty ? try FortinetCertificatePin.pin(approvedCertificate: gatewayCertificate)
+                                  : try FortinetCertificatePin.pin(certificate: gatewayCertificate, trustedSHA256: trusted)
         return (server, username, password, pin)
     }
 }
@@ -82,14 +83,26 @@ public enum FortinetCertificatePin {
     /// that `der` is a certificate whose whole digest is `trustedSHA256`.
     public static func pin(certificate der: Data, trustedSHA256: String) throws -> String {
         let trusted = try ConnectionRules.normalizedCertificate(trustedSHA256)
-        guard !trusted.isEmpty, !der.isEmpty, der.count <= maximumCertificate,
-              SecCertificateCreateWithData(nil, der as CFData) != nil else {
-            throw RuleViolation(ServiceLanguage.text("Certificado do gateway em formato inesperado."))
-        }
+        guard !trusted.isEmpty else { throw RuleViolation(ServiceLanguage.text("Certificado do gateway em formato inesperado.")) }
+        try checkFormat(der)
         guard certificateSHA256(der) == trusted else {
             throw RuleViolation(ServiceLanguage.text("O certificado apresentado pelo gateway não é o confiado neste perfil; nada foi enviado ao gateway."))
         }
         return Data(SHA256.hash(data: try subjectPublicKeyInfo(der))).base64EncodedString()
+    }
+
+    /// "pin-sha256" value of the certificate macOS trusted for the gateway when the app checked
+    /// it (profiles without a trusted SHA-256): openconnect then accepts that key only, whatever
+    /// its own CA file holds, and a different key at login is refused.
+    public static func pin(approvedCertificate der: Data) throws -> String {
+        try checkFormat(der)
+        return Data(SHA256.hash(data: try subjectPublicKeyInfo(der))).base64EncodedString()
+    }
+
+    private static func checkFormat(_ der: Data) throws {
+        guard !der.isEmpty, der.count <= maximumCertificate, SecCertificateCreateWithData(nil, der as CFData) != nil else {
+            throw RuleViolation(ServiceLanguage.text("Certificado do gateway em formato inesperado."))
+        }
     }
 
     /// The SubjectPublicKeyInfo element of a DER X.509 certificate, exactly as encoded.
@@ -152,6 +165,10 @@ public struct FortinetSplitDNS: Equatable, Sendable {
         var serverLines = 0
     }
     private var pending: [Pending] = []
+    /// Group the next server lines belong to. nil after a rejected header (limit reached or an
+    /// incomplete line): its servers are dropped until the next valid header, so they never
+    /// extend the group accepted before it.
+    private var current: Int?
     /// "Got IPv4 DNS server": the tunnel's own DNS (INTERNAL_IP4_DNS).
     public private(set) var tunnelServers: [String] = []
     /// Values that failed validation, server lines without a group, groups past the limits.
@@ -161,6 +178,8 @@ public struct FortinetSplitDNS: Equatable, Sendable {
 
     static let domainsPattern = #"^WARNING: Got split-DNS domains (.+) \(not yet implemented\)$"#
     static let serverPattern = #"^WARNING: Got split-DNS server (\S+) \(not yet implemented\)$"#
+    static let domainsPrefix = "WARNING: Got split-DNS domains"
+    static let serverPrefix = "WARNING: Got split-DNS server"
     static let tunnelServerPattern = #"^Got IPv4 DNS server (\S+)$"#
 
     /// Whether openconnect reported any split DNS at all.
@@ -169,7 +188,7 @@ public struct FortinetSplitDNS: Equatable, Sendable {
     public mutating func feed(_ line: String) {
         let line = line.trimmingCharacters(in: CharacterSet(charactersIn: "\r"))
         if let list = Self.capture(Self.domainsPattern, in: line) {
-            guard pending.count < Self.maximumGroups * 2 else { ignored += 1; return }
+            guard pending.count < Self.maximumGroups * 2 else { current = nil; ignored += 1; return }
             var domains: [String] = []
             for raw in list.components(separatedBy: CharacterSet(charactersIn: ",; ")) where !raw.isEmpty {
                 let domain = raw.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
@@ -177,14 +196,25 @@ public struct FortinetSplitDNS: Equatable, Sendable {
                 if !domains.contains(domain) && domains.count < Self.maximumDomains { domains.append(domain) }
             }
             pending.append(Pending(domains: domains))
+            current = pending.count - 1
+        } else if line.hasPrefix(Self.domainsPrefix) {
+            // A header in an unexpected shape still opens a new group: one that is rejected.
+            current = nil
+            ignored += 1
         } else if let value = Self.capture(Self.serverPattern, in: line) {
-            // A server line belongs to the group of the last domains line; without one it is unusable.
-            guard !pending.isEmpty else { ignored += 1; return }
-            pending[pending.count - 1].serverLines += 1
+            // A server line belongs to the group of the last accepted domains line; after none,
+            // or after a rejected one, it is unusable.
+            guard let index = current else { ignored += 1; return }
+            pending[index].serverLines += 1
             guard let server = Self.ipv4(value) else { ignored += 1; return }
-            if !pending[pending.count - 1].servers.contains(server) && pending[pending.count - 1].servers.count < Self.maximumServers {
-                pending[pending.count - 1].servers.append(server)
+            if !pending[index].servers.contains(server) && pending[index].servers.count < Self.maximumServers {
+                pending[index].servers.append(server)
             }
+        } else if line.hasPrefix(Self.serverPrefix) {
+            // The gateway named a server for this group, unreadable: the group must not fall
+            // back to the tunnel's DNS as if it had none.
+            if let index = current { pending[index].serverLines += 1 }
+            ignored += 1
         } else if let value = Self.capture(Self.tunnelServerPattern, in: line), let server = Self.ipv4(value) {
             if !tunnelServers.contains(server) && tunnelServers.count < Self.maximumServers { tunnelServers.append(server) }
         }
@@ -271,7 +301,8 @@ extension OpenConnectConfigRenderer {
     }
 
     /// openconnect configuration of a Fortinet session (fd 3). The password goes on stdin only;
-    /// `pin` is the SPKI pin derived from the trusted certificate, never the profile's digest.
+    /// `pin` is the SPKI pin of the certificate the app approved (by the profile's digest or by
+    /// macOS), never the profile's digest itself. The pin decides: the CA file never widens it.
     public static func renderFortinet(username: String, pin: String?, script: String) throws -> String {
         try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
         guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Informe o usuário.")) }

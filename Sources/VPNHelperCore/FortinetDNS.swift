@@ -13,6 +13,12 @@ public protocol SupplementalDNS: AnyObject {
     func tokens() -> [String]
     /// Drops cached answers (including names that failed before the tunnel was up).
     func flush()
+    /// The resolver currently published under `token`, if any.
+    func value(token: String) -> [String: Any]?
+}
+
+public extension SupplementalDNS {
+    func value(token: String) -> [String: Any]? { nil }
 }
 
 public final class SystemSupplementalDNS: SupplementalDNS {
@@ -33,6 +39,10 @@ public final class SystemSupplementalDNS: SupplementalDNS {
 
     public func remove(token: String) {
         lock.withLock { if let store = dynamicStore() { _ = SCDynamicStoreRemoveValue(store, key(token)) } }
+    }
+
+    public func value(token: String) -> [String: Any]? {
+        lock.withLock { dynamicStore().flatMap { SCDynamicStoreCopyValue($0, key(token)) as? [String: Any] } }
     }
 
     public func tokens() -> [String] {

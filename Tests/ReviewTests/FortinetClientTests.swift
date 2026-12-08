@@ -39,7 +39,8 @@ final class RecordingSupplementalDNS: SupplementalDNS, @unchecked Sendable {
     func remove(token: String) { _ = lock.withLock { values.removeValue(forKey: token) } }
     func tokens() -> [String] { lock.withLock { Array(values.keys) } }
     func flush() { lock.withLock { flushes += 1 } }
-    func value(_ key: String) -> [String: Any]? { lock.withLock { values[key] } }
+    func value(token: String) -> [String: Any]? { lock.withLock { values[token] } }
+    func value(_ key: String) -> [String: Any]? { value(token: key) }
     func domains(_ key: String) -> [String] { value(key)?["SupplementalMatchDomains"] as? [String] ?? [] }
     func servers(_ key: String) -> [String] { value(key)?["ServerAddresses"] as? [String] ?? [] }
 }
@@ -197,12 +198,16 @@ final class FortinetOpenConnectContractTests: XCTestCase {
         XCTAssertEqual(pinned.server, "vpn.example.invalid:10443")
         XCTAssertThrowsError(try request(trusted: FortinetFixtures.certificateSHA256, certificate: FortinetFixtures.other).validated())
         XCTAssertThrowsError(try request(trusted: FortinetFixtures.certificateSHA256, certificate: nil).validated())
-        // Without a trusted digest the system's anchors decide; a certificate sent anyway is ignored.
-        XCTAssertNil(try request(trusted: "", certificate: FortinetFixtures.other).validated().pin)
-        XCTAssertEqual(try request(trusted: "", certificate: nil, realm: "vendas").validated().server,
+        // Without a trusted digest the certificate macOS approved is pinned: the login is bound
+        // to that key, never to openconnect's CA file. Without it, nothing starts.
+        XCTAssertEqual(try request(trusted: "", certificate: FortinetFixtures.certificate).validated().pin, FortinetFixtures.certificatePin)
+        XCTAssertNotEqual(try request(trusted: "", certificate: FortinetFixtures.other).validated().pin, FortinetFixtures.certificatePin)
+        XCTAssertThrowsError(try request(trusted: "", certificate: nil).validated())
+        XCTAssertThrowsError(try request(trusted: "", certificate: Data("not a certificate".utf8)).validated())
+        XCTAssertEqual(try request(trusted: "", certificate: FortinetFixtures.certificate, realm: "vendas").validated().server,
                        "https://vpn.example.invalid:10443/remote/login?realm=vendas")
-        XCTAssertThrowsError(try request(trusted: "", certificate: nil, realm: "a&b=c").validated())
-        var empty = request(trusted: "", certificate: nil)
+        XCTAssertThrowsError(try request(trusted: "", certificate: FortinetFixtures.certificate, realm: "a&b=c").validated())
+        var empty = request(trusted: "", certificate: FortinetFixtures.certificate)
         empty.password = ""
         XCTAssertThrowsError(try empty.validated())
         empty.password = "linha\nquebrada"
@@ -292,7 +297,39 @@ final class FortinetSplitDNSTests: XCTestCase {
             .init(domains: ["corp.example.invalid"], servers: ["10.20.0.41"]),
             .init(domains: ["ok.example.invalid"], servers: ["10.30.0.1"]),
         ])
-        XCTAssertEqual(split.ignored, 4) // orphan server, 999.1.1.1, fd00::53, -bad-.invalid
+        // orphan server, cut-short server, 999.1.1.1, fd00::53, -bad-.invalid, odd header
+        XCTAssertEqual(split.ignored, 6)
+    }
+
+    func testServersAfterARejectedHeaderNeverJoinTheGroupBefore() {
+        // An incomplete header between two groups: its servers are dropped, not added to "a".
+        let incomplete = parse([
+            "WARNING: Got split-DNS domains a.example.invalid (not yet implemented)",
+            "WARNING: Got split-DNS server 10.1.0.1 (not yet implemented)",
+            "WARNING: Got split-DNS domains b.example.invali",
+            "WARNING: Got split-DNS server 10.66.0.66 (not yet implemented)",
+            "WARNING: Got split-DNS domains c.example.invalid (not yet implemented)",
+            "WARNING: Got split-DNS server 10.3.0.1 (not yet implemented)",
+        ])
+        XCTAssertEqual(incomplete.groups, [.init(domains: ["a.example.invalid"], servers: ["10.1.0.1"]),
+                                           .init(domains: ["c.example.invalid"], servers: ["10.3.0.1"])])
+        XCTAssertFalse(incomplete.groups.contains { $0.servers.contains("10.66.0.66") })
+
+        // Past the limit, with repeated groups that are later merged: the last accepted group
+        // keeps only its own server; the servers of the rejected headers go nowhere.
+        var lines: [String] = []
+        for index in 0..<(FortinetSplitDNS.maximumGroups * 2) {
+            lines.append("WARNING: Got split-DNS domains g\(index % 4).example.invalid (not yet implemented)")
+            lines.append("WARNING: Got split-DNS server 10.0.0.\(index % 4 + 1) (not yet implemented)")
+        }
+        for _ in 0..<3 {
+            lines.append("WARNING: Got split-DNS domains extra.example.invalid (not yet implemented)")
+            lines.append("WARNING: Got split-DNS server 10.66.0.66 (not yet implemented)")
+        }
+        let limited = parse(lines)
+        XCTAssertEqual(limited.groups, (0..<4).map { .init(domains: ["g\($0).example.invalid"], servers: ["10.0.0.\($0 + 1)"]) })
+        XCTAssertFalse(limited.groups.contains { $0.servers.contains("10.66.0.66") || $0.domains.contains("extra.example.invalid") })
+        XCTAssertEqual(limited.ignored, 6) // three headers past the limit and their three servers
     }
 
     func testGroupWithoutServerUsesTheTunnelDNSOnlyForItsOwnDomains() {
@@ -394,6 +431,71 @@ final class FortinetOpenConnectSessionTests: XCTestCase {
         XCTAssertEqual(Set(dns.tokens()), [other, SupplementalDNSKey.group(other, 1)])
     }
 
+    func testExplicitSplitDNSWinsOverTheSameSearchDomain() {
+        let dns = RecordingSupplementalDNS(), host = TunnelRouteHost(tunnel: ["10.20.0.10", "10.99.0.53"])
+        let token = UUID().uuidString
+        let session = FortinetOpenConnectSession(token: token, routes: "/nonexistent", dns: dns, host: host)
+        var emitted: [String] = []
+        session.emit = { emitted.append($0) }
+        // The gateway sends corp both as split DNS (own server) and as a search domain, plus a
+        // search-only zone; the script publishes the tunnel's DNS for both search domains.
+        let script: [String: Any] = ["ServerAddresses": ["10.20.0.10"], "SearchDomains": ["corp.example.invalid", "search.example.invalid"],
+                                     "SupplementalMatchDomains": ["corp.example.invalid", "search.example.invalid"]]
+        for line in ["WARNING: Got split-DNS domains corp.example.invalid (not yet implemented)",
+                     "WARNING: Got split-DNS server 10.99.0.53 (not yet implemented)",
+                     "Got IPv4 DNS server 10.20.0.10"] { session.clientOutput(line) }
+        _ = dns.set(token: token, value: script)
+        session.clientOutput("[#] DNS da VPN ( 10.20.0.10 ) para corp.example.invalid search.example.invalid; os demais nomes seguem no DNS atual.")
+        session.clientOutput(ready)
+        let group = SupplementalDNSKey.group(token, 1)
+        // One resolver per zone: corp only through its explicit server.
+        XCTAssertEqual(dns.domains(group), ["corp.example.invalid"])
+        XCTAssertEqual(dns.servers(group), ["10.99.0.53"])
+        XCTAssertEqual(dns.domains(token), ["search.example.invalid"], "A zona só de busca segue no DNS geral do túnel")
+        XCTAssertEqual(dns.servers(token), ["10.20.0.10"])
+        XCTAssertEqual(dns.value(token)?["SearchDomains"] as? [String], ["corp.example.invalid", "search.example.invalid"], "Nomes curtos continuam")
+        XCTAssertEqual(dns.tokens().filter { dns.domains($0).contains("corp.example.invalid") }, [group])
+        XCTAssertTrue(emitted.contains { $0.hasPrefix("[i] corp.example.invalid") })
+
+        // openconnect reconnects: the script publishes both search domains again; corp is taken out again.
+        _ = dns.set(token: token, value: script)
+        session.clientOutput(ready)
+        XCTAssertEqual(dns.domains(token), ["search.example.invalid"])
+
+        // Disconnect: the group goes with the session; the script's key with the script's cleanup.
+        session.clientEnded()
+        XCTAssertFalse(dns.tokens().contains(group))
+    }
+
+    func testWhenEveryScriptZoneIsExplicitItsSearchListMovesToTheGroup() {
+        let dns = RecordingSupplementalDNS(), host = TunnelRouteHost(tunnel: ["10.99.0.53"])
+        let token = UUID().uuidString
+        let session = FortinetOpenConnectSession(token: token, routes: "/nonexistent", dns: dns, host: host)
+        ["WARNING: Got split-DNS domains corp.example.invalid (not yet implemented)",
+         "WARNING: Got split-DNS server 10.99.0.53 (not yet implemented)"].forEach(session.clientOutput)
+        _ = dns.set(token: token, value: ["ServerAddresses": ["10.20.0.10"], "SearchDomains": ["corp.example.invalid"],
+                                          "SupplementalMatchDomains": ["corp.example.invalid"]])
+        session.clientOutput(ready)
+        let group = SupplementalDNSKey.group(token, 1)
+        XCTAssertNil(dns.value(token), "Sem zona própria, o resolver do script sai")
+        XCTAssertEqual(dns.servers(group), ["10.99.0.53"])
+        XCTAssertEqual(dns.value(group)?["SearchDomains"] as? [String], ["corp.example.invalid"])
+        session.clientEnded()
+        XCTAssertTrue(dns.tokens().isEmpty)
+    }
+
+    func testFullTunnelResolverIsLeftAlone() {
+        let dns = RecordingSupplementalDNS(), host = TunnelRouteHost(tunnel: ["10.99.0.53"])
+        let token = UUID().uuidString
+        let session = FortinetOpenConnectSession(token: token, routes: "/nonexistent", dns: dns, host: host)
+        ["WARNING: Got split-DNS domains corp.example.invalid (not yet implemented)",
+         "WARNING: Got split-DNS server 10.99.0.53 (not yet implemented)"].forEach(session.clientOutput)
+        _ = dns.set(token: token, value: ["ServerAddresses": ["10.20.0.10"], "SupplementalMatchDomains": [""]])
+        session.clientOutput(ready)
+        XCTAssertEqual(dns.domains(token), [""], "Um domínio específico sempre vence o resolver de todos os nomes")
+        XCTAssertEqual(dns.domains(SupplementalDNSKey.group(token, 1)), ["corp.example.invalid"])
+    }
+
     func testIncompleteNetworkStopsTheSession() {
         let session = FortinetOpenConnectSession(token: UUID().uuidString, routes: "/nonexistent", dns: RecordingSupplementalDNS(), host: TunnelRouteHost())
         var stopped = false
@@ -435,7 +537,9 @@ final class FortinetClientLaunchTests: XCTestCase {
         await settle(manager.session(chosen.id))
         XCTAssertEqual(box.fortinet.map(\.connectionID), [chosen.id])
         XCTAssertTrue(box.openfortivpn.isEmpty)
-        XCTAssertNil(box.fortinet.first?.gatewayCertificate, "Sem SHA-256 confiado, a validação é a do sistema")
+        // Without a trusted SHA-256, the certificate macOS approved travels and its key is pinned.
+        XCTAssertEqual(box.fortinet.first?.gatewayCertificate, FortinetFixtures.certificate)
+        XCTAssertEqual(try box.fortinet.first?.validated().pin, FortinetFixtures.certificatePin)
 
         let legacy = Connection(name: "Antiga", server: "vpn.example.invalid", port: 10443, username: "ana")
         manager.connect(legacy, password: "senha-ficticia")
@@ -478,6 +582,66 @@ final class FortinetClientLaunchTests: XCTestCase {
         await settle(unpinned.session(plain.id))
         XCTAssertTrue(box.fortinet.isEmpty)
         XCTAssertEqual(unpinned.session(plain.id).suggestedCertificate, FortinetFixtures.otherSHA256)
+    }
+
+    func testMacOSTrustMustBeConclusiveAndBindsTheLoginToTheApprovedKey() async throws {
+        // A corporate CA trusted in the Keychain but absent from openconnect's CA file: macOS
+        // approves, the approved key is pinned, so the CA file no longer decides.
+        let box = Box()
+        let corporate = manager(probe: GatewayCertificateProbe(trusted: true, leaf: FortinetFixtures.other, error: nil), box: box)
+        var plain = Connection(name: "CA corporativa", server: "vpn.example.invalid", username: "ana")
+        plain.fortinetClient = .openconnect
+        corporate.connect(plain, password: "senha-ficticia")
+        await settle(corporate.session(plain.id))
+        let request = try XCTUnwrap(box.fortinet.first)
+        let pin = try request.validated().pin
+        XCTAssertEqual(pin, try FortinetCertificatePin.pin(approvedCertificate: FortinetFixtures.other))
+        let config = try OpenConnectConfigRenderer.renderFortinet(username: "ana", pin: pin, script: "/s")
+        XCTAssertTrue(config.contains("servercert=pin-sha256:\(pin)"))
+
+        // Inconclusive answers stop before any launch with credentials.
+        for probe in [GatewayCertificateProbe(trusted: nil, leaf: nil, error: "tempo esgotado"),
+                      GatewayCertificateProbe(trusted: true, leaf: nil, error: nil),
+                      GatewayCertificateProbe(trusted: false, leaf: nil, error: nil)] {
+            let stopped = Box()
+            let manager = manager(probe: probe, box: stopped)
+            var connection = Connection(name: "Sem resposta", server: "vpn.example.invalid", username: "ana")
+            connection.fortinetClient = .openconnect
+            manager.connect(connection, password: "senha-ficticia")
+            await settle(manager.session(connection.id))
+            XCTAssertTrue(stopped.fortinet.isEmpty && stopped.openfortivpn.isEmpty, "\(probe)")
+            XCTAssertEqual(manager.session(connection.id).state, .failed)
+        }
+
+        // The key changes between the check and the login: openconnect refuses the pin, and the
+        // session reports a certificate failure (no retry).
+        let session = Session(id: UUID())
+        session.begin(client: "OpenConnect")
+        session.acceptFortinetOpenConnect("Server SSL certificate didn't match: pin-sha256:AAAA")
+        XCTAssertTrue(session.certificateValidationFailed && session.retryBlocked)
+    }
+
+    func testCertificateProbeKeepsTheOriginIdentityOnly() async throws {
+        XCTAssertTrue(NetworkCertificates.Capture.isOrigin(challengeHost: "VPN.example.invalid", challengePort: 10443,
+                                                           host: "vpn.example.invalid", port: 10443))
+        XCTAssertFalse(NetworkCertificates.Capture.isOrigin(challengeHost: "portal.example.invalid", challengePort: 10443,
+                                                            host: "vpn.example.invalid", port: 10443), "302 para outra origem")
+        XCTAssertFalse(NetworkCertificates.Capture.isOrigin(challengeHost: "vpn.example.invalid", challengePort: 443,
+                                                            host: "vpn.example.invalid", port: 10443), "Outra porta é outra origem")
+        XCTAssertTrue(NetworkCertificates.Capture.isOrigin(challengeHost: "fd00::1", challengePort: 443, host: "[fd00::1]", port: 443))
+        // Redirects are refused: a 302 never reaches a portal with another certificate.
+        let capture = NetworkCertificates.Capture(host: "vpn.example.invalid", port: 10443)
+        let urlSession = URLSession(configuration: .ephemeral, delegate: capture, delegateQueue: nil)
+        defer { urlSession.invalidateAndCancel() }
+        let original = try XCTUnwrap(URL(string: "https://vpn.example.invalid:10443/"))
+        let task = urlSession.dataTask(with: original)
+        let response = try XCTUnwrap(HTTPURLResponse(url: original, statusCode: 302, httpVersion: "HTTP/1.1",
+                                                     headerFields: ["Location": "https://portal.example.invalid/"]))
+        var followed: URLRequest? = URLRequest(url: original)
+        capture.urlSession(urlSession, task: task, willPerformHTTPRedirection: response,
+                           newRequest: URLRequest(url: try XCTUnwrap(URL(string: "https://portal.example.invalid/")))) { followed = $0 }
+        XCTAssertNil(followed)
+        XCTAssertTrue(capture.chain.isEmpty)
     }
 
     func testUnsupportedCombinationNeverFallsBackToTheOtherClient() async {

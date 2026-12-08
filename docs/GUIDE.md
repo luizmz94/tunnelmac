@@ -49,9 +49,21 @@ Use **+** → **Fortinet SSL VPN** to save a host, port, username and password o
 Each Fortinet connection chooses its **Cliente VPN**: **OpenConnect** (`--protocol=fortinet`,
 preselected for new connections) or **openfortivpn**. Connections saved before this choice
 existed keep openfortivpn until you change it. With OpenConnect, TunnelMac's network script
-sets the address and the gateway's routes, and the helper publishes each split-DNS group the
-gateway announces (its domains with its own servers) as a per-domain resolver, so the Mac's
-default DNS is untouched; without split DNS nothing is published and the log says so.
+sets the address and the gateway's routes, and the DNS follows what the gateway sends:
+
+- **Split DNS** (domains with their own servers): the helper publishes each group as a
+  per-domain resolver. The Mac's default DNS is untouched.
+- **Search domain only** (no split DNS): the script publishes the tunnel's DNS servers for
+  those domains, also per domain, and keeps them as search domains for short names. When a
+  zone comes both ways, the split-DNS group wins and the search domain stays for short names.
+- **Full tunnel** (the gateway routes everything): the script publishes the tunnel's DNS for
+  every name while the VPN is up; the previous DNS returns when disconnecting.
+
+Without DNS domains nothing is published and the log says so.
+Before any credential is sent, the app checks the gateway's certificate: it must match the
+trusted SHA-256 saved in the profile, or, without one, macOS must trust it for that host. The
+helper then pins that certificate's key for OpenConnect, so the login only proceeds with the
+key that was approved.
 OpenConnect currently covers username and password (realm and port included): SAML, a client
 certificate or a second factor (code/token) need openfortivpn, and the editor offers to switch.
 The app never retries a failed login with the other client by itself.

@@ -13,6 +13,12 @@ import VPNHelperShared
 /// be reached through the tunnel; a host route on the tunnel interface is added when the
 /// gateway's routes do not cover one (it disappears with the interface). A group whose servers
 /// would leave through another interface is not published.
+///
+/// The script may also publish the tunnel's DNS for the gateway's search domains (session key
+/// "<token>"). A zone announced both ways goes to the explicit group only: it is taken out of
+/// the script's match domains (the script's resolver keeps the other zones and the search
+/// list for short names), so macOS never sees two resolvers for it. Done again whenever the
+/// script configures the network again.
 final class FortinetOpenConnectSession: SessionObserver {
     private let token: String
     private let dns: SupplementalDNS
@@ -20,6 +26,10 @@ final class FortinetOpenConnectSession: SessionObserver {
     private let cleanup: GlobalProtectCleanup
     private var split = FortinetSplitDNS()
     private var published: [String] = []
+    /// Values of the published group resolvers, by key.
+    private var publishedValues: [String: [String: Any]] = [:]
+    /// Domains answered by a published group.
+    private var explicitDomains: [String] = []
     private var applied = false
     /// The script published the tunnel's DNS itself (full tunnel or a search domain).
     private var scriptDNS = false
@@ -40,12 +50,18 @@ final class FortinetOpenConnectSession: SessionObserver {
     func clientOutput(_ line: String) {
         cleanup.clientOutput(line)
         if line.hasPrefix("[#] DNS da VPN (") { scriptDNS = true }
-        guard !applied else { return }
+        if applied {
+            // The script configured the network again (openconnect reconnected): its resolver
+            // came back with every search domain.
+            if line.hasPrefix(GlobalProtectRules.networkReady) { reconcileScriptDNS() }
+            return
+        }
         split.feed(line)
         if line.hasPrefix(GlobalProtectRules.networkReady) {
             let interface = String(line.dropFirst(GlobalProtectRules.networkReady.count)).trimmingCharacters(in: CharacterSet(charactersIn: ". "))
             applied = true
             apply(interface: interface)
+            reconcileScriptDNS()
         }
     }
 
@@ -53,6 +69,7 @@ final class FortinetOpenConnectSession: SessionObserver {
         if !published.isEmpty {
             published.forEach(dns.remove(token:))
             published.removeAll()
+            publishedValues.removeAll()
             dns.flush()
         }
         cleanup.clientEnded()
@@ -81,8 +98,11 @@ final class FortinetOpenConnectSession: SessionObserver {
                 continue
             }
             let key = SupplementalDNSKey.group(token, index + 1)
-            if dns.set(token: key, value: ["ServerAddresses": servers, "SupplementalMatchDomains": group.domains]) {
+            let value: [String: Any] = ["ServerAddresses": servers, "SupplementalMatchDomains": group.domains]
+            if dns.set(token: key, value: value) {
                 published.append(key)
+                publishedValues[key] = value
+                explicitDomains += group.domains
                 let list = servers.joined(separator: ", ")
                 emit(ServiceLanguage.text("[#] DNS da VPN (\(list)) para \(names); os demais nomes seguem no DNS atual."))
             } else {
@@ -90,6 +110,32 @@ final class FortinetOpenConnectSession: SessionObserver {
             }
         }
         if !published.isEmpty { dns.flush() }
+    }
+
+    /// Takes the zones of the published groups out of the script's resolver. When none is left,
+    /// the script's resolver is removed and its search list moves to the first group, so short
+    /// names keep working. A full tunnel ("" matches every name) needs nothing: a more specific
+    /// domain always wins over it.
+    private func reconcileScriptDNS() {
+        guard !explicitDomains.isEmpty, var script = dns.value(token: token),
+              let match = script["SupplementalMatchDomains"] as? [String], !match.contains("") else { return }
+        let explicit = Set(explicitDomains)
+        let overlap = match.filter { explicit.contains($0.lowercased()) }
+        guard !overlap.isEmpty else { return }
+        let remaining = match.filter { !explicit.contains($0.lowercased()) }
+        if remaining.isEmpty {
+            dns.remove(token: token)
+            if let search = script["SearchDomains"] as? [String], !search.isEmpty,
+               let first = published.first, var value = publishedValues[first] {
+                value["SearchDomains"] = search
+                if dns.set(token: first, value: value) { publishedValues[first] = value }
+            }
+        } else {
+            script["SupplementalMatchDomains"] = remaining
+            guard dns.set(token: token, value: script) else { return }
+        }
+        dns.flush()
+        emit(ServiceLanguage.text("[i] \(overlap.joined(separator: ", ")) usa o DNS indicado no split DNS do gateway; o DNS geral do túnel fica para os demais domínios."))
     }
 
     /// Whether `server` leaves through the tunnel, adding a host route on it when needed.
