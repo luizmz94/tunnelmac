@@ -67,8 +67,9 @@ trusted SHA-256 saved in the profile, or, without one, macOS must trust it for t
 helper then pins that certificate's public key for OpenConnect, and the pin is its only source
 of trust (system trust off, no CA file): the login is bound to the approved public key, and a
 gateway presenting another key is refused before the password is used.
-OpenConnect currently covers username and password (realm and port included): SAML, a client
-certificate or a second factor (code/token) need openfortivpn, and the editor offers to switch.
+OpenConnect covers username and password (realm and port included), with or without a client
+certificate from the Keychain. SAML and a second factor (code/token) still need openfortivpn,
+and the editor offers to switch.
 The app never retries a failed login with the other client by itself.
 Passwords are stored in Keychain. Each profile has its own session, timer and
 in-memory log. Multiple sessions may coexist; overlapping routes and DNS are not
@@ -253,8 +254,21 @@ disconnect it first.
 ### Fortinet client certificates and gateway certificates
 
 A Fortinet connection can use a client certificate from your Keychain (FortiClient's
-"Certificado do Cliente"); macOS may ask to let TunnelMac use the key on each
-connection. No OTP/PIN form is implemented. Gateway certificate failures require
+"Certificado do Cliente"), with either client; macOS may ask to let TunnelMac use the key on
+each connection. The username and password are still sent: many gateways ask for both. The
+profile stores only a reference to the identity, so switching between OpenConnect and
+openfortivpn keeps it, as well as the username, password, realm, port and trusted SHA-256.
+
+For each attempt the app exports the certificate chain and an encrypted copy of the key under
+a random passphrase made for that export only; it is neither the VPN password nor the `.p12`
+import password. The service writes the two files into its own root-only directory for that
+session and gives the client their paths and the passphrase through the protected
+configuration (never the command line or the log); they are deleted when the client exits,
+when the start fails, and by the next service start if the service stopped first. With
+OpenConnect the app first checks that the exported key opens with its passphrase and belongs
+to the certificate, and the chain only identifies you: the gateway is still trusted only by
+its pinned public key. A key that cannot be read or exported, or a Keychain prompt that is
+denied, stops the connection before any login. No OTP/PIN form is implemented. Gateway certificate failures require
 explicit review and approval of the profile's trusted digest; TLS is not disabled.
 
 The trusted digest is the SHA-256 of the whole certificate (openfortivpn's `trusted-cert`).

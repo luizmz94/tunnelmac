@@ -8,7 +8,8 @@ import VPNHelperShared
 /// Production: `SystemSupplementalDNS`; local checks record the calls instead.
 public protocol SupplementalDNS: AnyObject {
     func set(token: String, value: [String: Any]) -> Bool
-    func remove(token: String)
+    /// Whether the resolver is gone afterwards (removed now, or already absent).
+    @discardableResult func remove(token: String) -> Bool
     /// Tokens of every resolver of ours currently published.
     func tokens() -> [String]
     /// Drops cached answers (including names that failed before the tunnel was up).
@@ -37,8 +38,12 @@ public final class SystemSupplementalDNS: SupplementalDNS {
         lock.withLock { dynamicStore().map { SCDynamicStoreSetValue($0, key(token), value as CFDictionary) } ?? false }
     }
 
-    public func remove(token: String) {
-        lock.withLock { if let store = dynamicStore() { _ = SCDynamicStoreRemoveValue(store, key(token)) } }
+    @discardableResult public func remove(token: String) -> Bool {
+        lock.withLock {
+            guard let store = dynamicStore() else { return false }
+            // false also when the key did not exist: then it is gone all the same.
+            return SCDynamicStoreRemoveValue(store, key(token)) || SCDynamicStoreCopyValue(store, key(token)) == nil
+        }
     }
 
     public func value(token: String) -> [String: Any]? {

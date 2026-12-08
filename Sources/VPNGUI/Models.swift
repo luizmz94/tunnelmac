@@ -222,13 +222,11 @@ struct Connection: Codable, Identifiable, Equatable {
     var runtime: RuntimeKind { kind == .fortinet ? effectiveFortinetClient.runtime : kind.runtime }
     /// What this Fortinet profile uses that the OpenConnect client of TunnelMac does not do yet;
     /// nil when OpenConnect can run it. The profile and its Keychain items stay as they are.
+    /// A client certificate works with both clients (with the username and password).
     var fortinetOpenConnectLimitation: String? {
         guard kind == .fortinet else { return nil }
         if authentication == .saml {
             return String(localized: "O login SAML pelo navegador ainda não funciona com o OpenConnect no TunnelMac. Use o openfortivpn para esta conexão.")
-        }
-        if clientCertificate != nil {
-            return String(localized: "O certificado do cliente ainda não funciona com o OpenConnect no TunnelMac. Use o openfortivpn ou remova o certificado.")
         }
         return nil
     }

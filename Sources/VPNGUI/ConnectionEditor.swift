@@ -869,7 +869,7 @@ struct ConnectionEditor: View {
             Text("Cliente VPN")
         } footer: {
             Text(client == .openconnect
-                 ? "Usuário e senha. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN."
+                 ? "Usuário e senha, com certificado do cliente se o gateway pedir. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN."
                  : "Usuário e senha, SAML no navegador e certificado do cliente.")
                 .font(.footnote).foregroundStyle(.secondary)
         }

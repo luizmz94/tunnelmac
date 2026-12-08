@@ -150,7 +150,7 @@ public final class RuntimeStore {
     public var registryPath: String { root + "/sessions.json" }
     /// What WireGuard sessions changed outside their interface (routes, DNS), until undone.
     public var wireGuardRecords: String { root + "/wireguard" }
-    /// Client certificate files of running openfortivpn sessions (<token>.crt / <token>.key).
+    /// Client certificate files of running Fortinet sessions, openfortivpn or openconnect (<token>.crt / <token>.key).
     public var clientCertificates: String { root + "/client-cert" }
     /// Previous DNS of the primary service while the "DNS da internet" is applied.
     public var internetDNSRecord: String { root + "/internet-dns.json" }
@@ -459,8 +459,8 @@ public final class RuntimeStore {
     // MARK: Client certificates
 
     /// Writes one session's certificate chain and encrypted key (mode 0600, root only).
-    /// openfortivpn opens them by path on every TLS connection of the session (login,
-    /// tunnel, logout), so they stay until the session ends.
+    /// openfortivpn and openconnect open them by path on every TLS connection of the session
+    /// (login, tunnel, reconnection, logout), so they stay until the session ends.
     public func writeClientCertificate(_ certificate: ClientCertificate, token: String) throws -> ClientCertificateFiles {
         guard UUID(uuidString: token) != nil else { throw HelperFailure(.internalError, ServiceLanguage.text("Sessão inválida.")) }
         try prepareDirectories()

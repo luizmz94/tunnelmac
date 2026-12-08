@@ -459,6 +459,11 @@ public final class HelperCore {
     /// The certificate the app approved (by the profile's SHA-256 or by macOS) becomes
     /// openconnect's SPKI pin, its only source of trust (no CA file); a certificate that does
     /// not hash to the profile's SHA-256 stops here, before the password.
+    /// A client certificate goes into the session's own files (client-cert/<token>.crt/.key,
+    /// root only), the same ones openfortivpn sessions use, and its passphrase only into the
+    /// fd 3 configuration. The files are removed when the client exits (CertificateCleanup),
+    /// when preparing or launching fails, and by the next helper start for a session that is
+    /// gone (sweepClientCertificates); each path only ever touches its own token.
     private func startFortinetOpenConnect(_ request: FortinetOpenConnectRequest, for client: Client) -> HelperResponse {
         if let refusal = admit(request.connectionID, for: client) { return .failure(refusal) }
         let runtime: ActiveRuntime
@@ -469,13 +474,20 @@ public final class HelperCore {
         let token = UUID().uuidString
         let routes = GlobalProtectNetwork.routesFile(work: store.work, token: token)
         var content: Data
-        let login: (server: String, password: String, content: String)
+        let login: (server: String, password: String, content: String, certificate: ClientCertificateFiles?)
         let internetServers: [String]?
+        var wroteCertificate = false
         do {
             internetServers = try request.internetDNS.map(ConnectionRules.internetDNS)
-            login = try request.launchConfiguration(script: try store.preparedVPNCScript())
+            login = try request.launchConfiguration(script: try store.preparedVPNCScript()) { certificate in
+                wroteCertificate = true
+                return try store.writeClientCertificate(certificate, token: token)
+            }
             content = Data(login.content.utf8)
-        } catch { return .failure(Self.wrap(error)) }
+        } catch {
+            if wroteCertificate { store.removeClientCertificate(token: token) }
+            return .failure(Self.wrap(error))
+        }
         defer { content.resetBytes(in: 0..<content.count) }
         var environment = runtime.environment
         environment["GNUTLS_SYSTEM_PRIORITY_FILE"] = runtime.root + "/etc/gnutls.config"
@@ -484,19 +496,28 @@ public final class HelperCore {
         environment["TUNNELMAC_TOKEN"] = token
         environment["TUNNELMAC_ROUTES"] = routes
         environment["TUNNELMAC_PROTOCOL"] = "fortinet"
-        let dns = configuration.supplementalDNS, host = configuration.wireGuardHost, internetDNS = self.internetDNS
+        let dns = configuration.supplementalDNS, host = configuration.wireGuardHost, internetDNS = self.internetDNS, certificateStore = self.store
         let secret = login.password
-        return launch(connectionID: request.connectionID, client: client, runtime: runtime, content: content, cookie: secret,
-                      supervisorArguments: ["--openconnect", runtime.executable, login.server], plan: LaunchPlan(clientArguments: [], mode: .none),
-                      secrets: secret.count >= 4 ? [secret] : [], token: token, environment: environment) { [queue] runner in
+        // The key's passphrase is filtered like the password, although openconnect never prints it.
+        let secrets = ([secret] + [login.certificate?.passphrase].compactMap { $0 }).filter { $0.count >= 4 }
+        let certificate = login.certificate != nil
+        let response = launch(connectionID: request.connectionID, client: client, runtime: runtime, content: content, cookie: secret,
+                              supervisorArguments: ["--openconnect", runtime.executable, login.server], plan: LaunchPlan(clientArguments: [], mode: .none),
+                              secrets: secrets, token: token, environment: environment) { [queue] runner in
             let session = FortinetOpenConnectSession(token: token, routes: routes, dns: dns, host: host)
             session.emit = { [weak runner] line in queue.async { runner?.pump.enqueue(.line(line)) } }
             session.fail = { [weak runner] in queue.async { runner?.stop() } }
-            guard let servers = internetServers else { return session }
-            let hold = InternetDNSHold(token: token, servers: servers, controller: internetDNS, trigger: GlobalProtectRules.networkReady)
-            hold.emit = session.emit
-            return SessionObservers([session, hold])
+            var observers: [SessionObserver] = [session]
+            if let servers = internetServers {
+                let hold = InternetDNSHold(token: token, servers: servers, controller: internetDNS, trigger: GlobalProtectRules.networkReady)
+                hold.emit = session.emit
+                observers.append(hold)
+            }
+            if certificate { observers.append(CertificateCleanup { certificateStore.removeClientCertificate(token: token) }) }
+            return observers.count == 1 ? session : SessionObservers(observers)
         }
+        if case .failure = response, certificate { store.removeClientCertificate(token: token) }
+        return response
     }
 
     /// snx-rs in standalone mode with the helper's config (fd 3, the password inside in

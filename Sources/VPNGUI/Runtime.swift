@@ -143,6 +143,14 @@ final class Session: ObservableObject, Identifiable {
     var probedCertificate: String?
     /// The gateway's DTLS heartbeats (unknown to openconnect) were already explained once.
     var heartbeatNoted = false
+    /// Fortinet through OpenConnect: openconnect could not use the client certificate locally
+    /// (its files, its key or the key's passphrase). The login never reached the gateway, so a
+    /// later "User input required" is not a refused password.
+    var clientCertificateFailed = false
+    /// openconnect loaded the client certificate and offers it in the TLS handshakes.
+    var clientCertificatePresented = false
+    /// The gateway ended TLS right after the certificate was offered (explained once).
+    var clientCertificateTLSNoted = false
     init(id: UUID) { self.id = id }
     func log(_ text: String) {
         logs.append(OutputRules.safe(text, secret: secret))
@@ -169,6 +177,9 @@ final class Session: ObservableObject, Identifiable {
         retryBlocked = false
         conflictingCertificates = false
         heartbeatNoted = false
+        clientCertificateFailed = false
+        clientCertificatePresented = false
+        clientCertificateTLSNoted = false
         state = .authorizing
         wantsDisconnect = false
         openedURL = false
@@ -281,6 +292,15 @@ final class Session: ObservableObject, Identifiable {
         line.range(of: #"(?i)fingerprint\(s\) specified via --servercert match|certificate.*(failed verification|didn't match|does not match)"#,
                    options: .regularExpression) != nil
     }
+    /// openconnect 9.21 lines (gnutls.c) that mean the client certificate could not be used on
+    /// this Mac: a file that does not open, a key that does not load or decrypt, or a key that
+    /// is not the certificate's. All of them stop openconnect before any login request.
+    /// "Enter PEM pass phrase:" is its prompt after the key did not open with key-password.
+    nonisolated static func fortinetClientCertificateLocalFailure(_ line: String) -> Bool {
+        ["Failed to open key/certificate file", "Loading certificate failed", "Failed to load private key as PKCS#8",
+         "Failed to decrypt PKCS#8 certificate file", "Enter PEM pass phrase:", "Failed to determine type of private key",
+         "Error signing test data with private key", "No SSL certificate found to match private key"].contains { line.hasPrefix($0) }
+    }
     func acceptFortinetOpenConnect(_ line: String) {
         // FortiGate sends DTLS heartbeats that openconnect 9.x does not know: each one is a
         // warning plus a hex dump. Harmless; explained once instead of flooding the log.
@@ -300,8 +320,21 @@ final class Session: ObservableObject, Identifiable {
             retryBlocked = true
             if suggestedCertificate == nil { suggestedCertificate = probedCertificate }
         }
+        // Client certificate: a local failure is said as such, never as a refused password. A TLS
+        // alert after the certificate was offered may be the gateway refusing it, or anything
+        // else that ends TLS: only a hint, and never a reason to doubt the password.
+        let certificateFailed = clientCertificateFailed
+        if Self.fortinetClientCertificateLocalFailure(line) {
+            clientCertificateFailed = true
+            retryBlocked = true
+        }
+        if line.hasPrefix("Using client certificate '") { clientCertificatePresented = true }
+        let tlsEnded = clientCertificatePresented && !tunnelUp && !clientCertificateTLSNoted
+            && line.hasPrefix("Failed to read from TLS/DTLS socket: A TLS fatal alert has been received")
+        if tlsEnded { clientCertificateTLSNoted = true }
         let refused = line.contains("Invalid credentials")
-        let needsInput = line.contains("User input required in non-interactive mode")
+        // After a local certificate failure the prompt was for the key, not for the login.
+        let needsInput = line.contains("User input required in non-interactive mode") && !clientCertificateFailed
         let wasRejected = authenticationRejected
         if refused || needsInput {
             authenticationRejected = true
@@ -319,6 +352,12 @@ final class Session: ObservableObject, Identifiable {
             state = .connected
         }
         log(GlobalProtectMarkers.display(line))
+        if clientCertificateFailed && !certificateFailed {
+            note(String(localized: "O OpenConnect não conseguiu usar o certificado do cliente neste Mac (arquivo, chave ou senha da chave); o login nem chegou ao gateway, que não recusou a senha. Conecte de novo; se repetir, escolha o certificado de novo no editor ou use o openfortivpn."))
+        }
+        if tlsEnded {
+            note(String(localized: "O gateway encerrou a conexão TLS logo depois de receber o certificado do cliente. Ele pode não aceitar esse certificado; isso não indica senha errada. Confira com o administrador da VPN qual certificado o gateway espera."))
+        }
         if refused && !wasRejected {
             note(String(localized: "O gateway recusou usuário ou senha. Confira as credenciais antes de tentar de novo."))
         } else if needsInput && !wasRejected {
@@ -462,6 +501,9 @@ final class VPNManager: ObservableObject {
     var internetDNS: () -> [String]? = { nil }
     /// Reads the client certificate from the Keychain (replaced by local checks).
     var certificateExporter: (ClientCertificateReference) throws -> ClientCertificate = ClientIdentities.export
+    /// Fortinet through OpenConnect: the exported key must open with its passphrase and match the
+    /// certificate before the request leaves (replaced by local checks that use a stand-in key).
+    var certificateCheck: (ClientCertificate) throws -> Void = ClientIdentities.checkExport
     var changed: (() -> Void)?
     var retry: ((UUID) -> Void)?
     var anyActive: Bool { sessions.values.contains { $0.state.active } }
@@ -710,6 +752,9 @@ final class VPNManager: ObservableObject {
     /// passed goes to the helper, which pins its key, so the login is bound to the approved key
     /// (openconnect's own CA file is never the deciding factor). A refused or inconclusive
     /// check stops here and offers the certificate seen, never the other client.
+    /// A client certificate is then exported from the Keychain (off the main thread: macOS may
+    /// ask to allow the key) and checked: missing identity, refused access, a key that cannot be
+    /// exported or that does not open end the attempt here, before any login starts.
     private func startFortinetOpenConnect(_ session: Session, connection: Connection, password: String?) {
         session.state = .authorizing
         changed?()
@@ -766,9 +811,30 @@ final class VPNManager: ObservableObject {
                 end(session, exit: nil, error: String(localized: "Não foi possível conferir o certificado do gateway (\(reason)); nada foi enviado ao gateway."))
                 return
             }
+            var clientCertificate: ClientCertificate?
+            if let reference = c.clientCertificate {
+                session.log(String(localized: "Usando o certificado do cliente \"\(reference.name)\" do Keychain. Se o macOS pedir, permita o acesso do TunnelMac à chave."))
+                let exporter = certificateExporter, check = certificateCheck
+                let exported = await Task.detached(priority: .userInitiated) {
+                    Result { () throws -> ClientCertificate in
+                        let value = try exporter(reference)
+                        try check(value)
+                        return value
+                    }
+                }.value
+                guard session.generation == generation, session.state.active else { return }
+                if session.wantsDisconnect { end(session, exit: 0); return }
+                switch exported {
+                case .success(let value): clientCertificate = value
+                case .failure(let error):
+                    session.retryBlocked = true // A refused Keychain access must not prompt again by itself.
+                    end(session, exit: nil, error: error.localizedDescription)
+                    return
+                }
+            }
             let request = FortinetOpenConnectRequest(connectionID: c.id, host: c.server, port: c.port, realm: c.realm.isEmpty ? nil : c.realm,
                                                      username: c.username, password: password ?? "", trustedCertificate: c.trustedCertificate,
-                                                     gatewayCertificate: certificate, internetDNS: internetDNS())
+                                                     gatewayCertificate: certificate, internetDNS: internetDNS(), clientCertificate: clientCertificate)
             running[session.id] = connection
             if let harness { harness.fortinetOpenConnectLaunched?(session, request); return }
             guard let transport else { end(session, exit: nil, error: String(localized: "Serviço privilegiado indisponível.")); return }

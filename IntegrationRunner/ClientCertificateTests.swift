@@ -111,7 +111,7 @@ import VPNHelperShared
             try require((try? request.validatedPlan(capabilities: RuntimeCapabilities(help: SAMLCookieTests.help))) == nil, "Requisição com certificado inválido aceita")
         }
 
-        test("Keychain: importa .p12, lista só identidades de cliente e exporta a chave cifrada que confere com o certificado") {
+        test("Keychain: importa .p12, lista só identidades de cliente e exporta a chave cifrada que confere com o certificado (conferência do OpenConnect inclusa)") {
             let path = FileManager.default.temporaryDirectory.appendingPathComponent("tunnelmac-cert-\(UUID()).keychain").path
             var keychain: SecKeychain?
             let password = "kc-\(UUID())"
@@ -147,6 +147,16 @@ import VPNHelperShared
             }
             try require(SecKeyCopyExternalRepresentation(publicKey, nil) as Data? == SecKeyCopyExternalRepresentation(certificateKey, nil) as Data?,
                         "Chave exportada não corresponde ao certificado")
+            // OpenConnect path: the same check the app runs before sending the request.
+            try ClientIdentities.checkExport(exported)
+            let tampered = ClientCertificate(certificate: exported.certificate, key: exported.key, passphrase: String(repeating: "0", count: ClientCertificate.passphraseLength))
+            do { try ClientIdentities.checkExport(tampered); throw TestSupport.Failure("Chave aberta com outra senha temporária") }
+            catch let failure as AppFailure { try require(failure.localizedDescription.contains("não abriu"), "Erro inesperado: \(failure.localizedDescription)") }
+            // CN=vpn.example.invalid (P-256): a certificate whose key is not the exported one.
+            let otherDER = Data(base64Encoded: "MIIBcTCCARagAwIBAgIUVqPr86OUYgtGFd3DiW+g/JOdGZQwCgYIKoZIzj0EAwIwHjEcMBoGA1UEAwwTdnBuLmV4YW1wbGUuaW52YWxpZDAeFw0yNjEyMDcyMDQ0NTRaFw0zNjEyMDQyMDQ0NTRaMB4xHDAaBgNVBAMME3Zwbi5leGFtcGxlLmludmFsaWQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQxl4jLSIi44kA0P0idT1w4hcwEQPZjpLhmqTxEguv2WjS67+rqByNOGZUvVBI4u7l+cPRgahfq+NkZMp+O2QtCozIwMDAdBgNVHQ4EFgQU39RyUGP+RoJnJaOxD1J85extJMQwDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNJADBGAiEAhclli5dgGItQzeWk3txuMmlMJ4ErRtJUEbeT/LbzjlwCIQDFw2xPL2AUrCWCCgziJEHLERUHgxk1Zx6pPEk69wj/oA==")!
+            let mismatched = ClientCertificate(certificate: PEM.encode(otherDER, label: "CERTIFICATE"), key: exported.key, passphrase: exported.passphrase)
+            do { try ClientIdentities.checkExport(mismatched); throw TestSupport.Failure("Chave de outro certificado aceita") }
+            catch let failure as AppFailure { try require(failure.localizedDescription.contains("não corresponde"), "Erro inesperado: \(failure.localizedDescription)") }
             do { _ = try ClientIdentities.export(ClientCertificateReference(sha1: String(repeating: "0", count: 40), name: "Sumido")); throw TestSupport.Failure("Certificado ausente exportado") }
             catch let failure as AppFailure { try require(failure.localizedDescription.contains("não foi encontrado"), "Erro inesperado") }
         }

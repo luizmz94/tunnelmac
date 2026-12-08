@@ -2307,6 +2307,40 @@
         }
       }
     },
+    "A chave do Keychain não corresponde ao certificado do cliente escolhido; nada foi enviado ao gateway. Edite a conexão e escolha o certificado de novo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schlüssel im Schlüsselbund passt nicht zum gewählten Client-Zertifikat; nichts wurde an das Gateway gesendet. Bearbeite die Verbindung und wähle das Zertifikat erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Keychain key does not match the chosen client certificate; nothing was sent to the gateway. Edit the connection and choose the certificate again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave del Llavero no corresponde al certificado de cliente elegido; no se envió nada al gateway. Edita la conexión y vuelve a elegir el certificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clé du trousseau ne correspond pas au certificat client choisi ; rien n'a été envoyé à la passerelle. Modifiez la connexion et choisissez à nouveau le certificat."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain की कुंजी चुने गए क्लाइंट प्रमाणपत्र से मेल नहीं खाती; गेटवे को कुछ नहीं भेजा गया। कनेक्शन संपादित करें और प्रमाणपत्र फिर से चुनें।"
+          }
+        }
+      }
+    },
     "A conexão e o perfil serão removidos.": {
       "localizations": {
         "de": {
@@ -2513,6 +2547,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "सुझाया गया सुधार अब प्रोफ़ाइल पर लागू नहीं होता।"
+          }
+        }
+      }
+    },
+    "A cópia da chave do certificado do cliente exportada para esta conexão não abriu; nada foi enviado ao gateway. Conecte de novo; se repetir, importe o certificado outra vez.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die für diese Verbindung exportierte Kopie des Schlüssels des Client-Zertifikats ließ sich nicht öffnen; nichts wurde an das Gateway gesendet. Verbinde erneut; passiert es wieder, importiere das Zertifikat noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copy of the client certificate's key exported for this connection did not open; nothing was sent to the gateway. Connect again; if it happens again, import the certificate once more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia de la clave del certificado de cliente exportada para esta conexión no se abrió; no se envió nada al gateway. Conecta de nuevo; si se repite, importa el certificado otra vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copie de la clé du certificat client exportée pour cette connexion ne s'est pas ouverte ; rien n'a été envoyé à la passerelle. Reconnectez-vous ; si cela se reproduit, importez à nouveau le certificat."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस कनेक्शन के लिए निर्यात की गई क्लाइंट प्रमाणपत्र की कुंजी की प्रति नहीं खुली; गेटवे को कुछ नहीं भेजा गया। फिर से कनेक्ट करें; दोबारा हो तो प्रमाणपत्र फिर से इंपोर्ट करें।"
           }
         }
       }
@@ -25815,6 +25883,40 @@
         }
       }
     },
+    "O OpenConnect não conseguiu usar o certificado do cliente neste Mac (arquivo, chave ou senha da chave); o login nem chegou ao gateway, que não recusou a senha. Conecte de novo; se repetir, escolha o certificado de novo no editor ou use o openfortivpn.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect konnte das Client-Zertifikat auf diesem Mac nicht verwenden (Datei, Schlüssel oder Schlüsselpasswort); die Anmeldung erreichte das Gateway nicht, es hat das Passwort nicht abgelehnt. Verbinde erneut; passiert es wieder, wähle das Zertifikat im Editor erneut oder nutze openfortivpn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect could not use the client certificate on this Mac (file, key or key passphrase); the login never reached the gateway, which did not refuse the password. Connect again; if it happens again, choose the certificate again in the editor or use openfortivpn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect no pudo usar el certificado de cliente en este Mac (archivo, clave o contraseña de la clave); el inicio de sesión no llegó al gateway, que no rechazó la contraseña. Conecta de nuevo; si se repite, vuelve a elegir el certificado en el editor o usa openfortivpn."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect n'a pas pu utiliser le certificat client sur ce Mac (fichier, clé ou phrase secrète de la clé) ; la connexion n'a pas atteint la passerelle, qui n'a pas refusé le mot de passe. Reconnectez-vous ; si cela se reproduit, choisissez à nouveau le certificat dans l'éditeur ou utilisez openfortivpn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect इस Mac पर क्लाइंट प्रमाणपत्र का उपयोग नहीं कर सका (फ़ाइल, कुंजी या कुंजी का पासवर्ड); लॉगिन गेटवे तक पहुँचा ही नहीं, और उसने पासवर्ड अस्वीकार नहीं किया। फिर से कनेक्ट करें; दोबारा हो तो एडिटर में प्रमाणपत्र फिर से चुनें या openfortivpn का उपयोग करें।"
+          }
+        }
+      }
+    },
     "O OpenVPN 2.7 não aceita %@; %@ é o equivalente e precisa ser igual ao do servidor.": {
       "localizations": {
         "de": {
@@ -26882,6 +26984,7 @@
       }
     },
     "O certificado do cliente ainda não funciona com o OpenConnect no TunnelMac. Use o openfortivpn ou remova o certificado.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -27291,6 +27394,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "GlobalProtect गेटवे: vpn.example.com या vpn.example.com:4443"
+          }
+        }
+      }
+    },
+    "O gateway encerrou a conexão TLS logo depois de receber o certificado do cliente. Ele pode não aceitar esse certificado; isso não indica senha errada. Confira com o administrador da VPN qual certificado o gateway espera.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway hat die TLS-Verbindung direkt nach dem Empfang des Client-Zertifikats beendet. Möglicherweise akzeptiert es dieses Zertifikat nicht; das bedeutet kein falsches Passwort. Frage beim VPN-Administrator nach, welches Zertifikat das Gateway erwartet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway closed the TLS connection right after receiving the client certificate. It may not accept that certificate; this does not mean the password is wrong. Check with the VPN administrator which certificate the gateway expects."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway cerró la conexión TLS justo después de recibir el certificado de cliente. Puede que no acepte ese certificado; esto no indica una contraseña incorrecta. Consulta con el administrador de la VPN qué certificado espera el gateway."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle a fermé la connexion TLS juste après avoir reçu le certificat client. Elle n'accepte peut-être pas ce certificat ; cela n'indique pas un mot de passe erroné. Vérifiez auprès de l'administrateur du VPN quel certificat la passerelle attend."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "क्लाइंट प्रमाणपत्र मिलने के तुरंत बाद गेटवे ने TLS कनेक्शन बंद कर दिया। हो सकता है वह यह प्रमाणपत्र स्वीकार न करे; इसका अर्थ गलत पासवर्ड नहीं है। VPN व्यवस्थापक से पूछें कि गेटवे कौन-सा प्रमाणपत्र चाहता है।"
           }
         }
       }
@@ -38211,7 +38348,42 @@
         }
       }
     },
+    "Usuário e senha, com certificado do cliente se o gateway pedir. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzername und Passwort, mit Client-Zertifikat, wenn das Gateway eines verlangt. Routen und DNS über das Netzwerkskript von TunnelMac; die vom Gateway gemeldeten Domains nutzen das DNS des VPN."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User name and password, with a client certificate if the gateway asks for one. Routes and DNS by TunnelMac's network script; the domains the gateway announces use the VPN's DNS."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuario y contraseña, con certificado de cliente si el gateway lo pide. Rutas y DNS con el script de red de TunnelMac; los dominios que anuncia el gateway usan el DNS de la VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifiant et mot de passe, avec un certificat client si la passerelle en demande un. Routes et DNS par le script réseau de TunnelMac ; les domaines annoncés par la passerelle utilisent le DNS du VPN."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उपयोगकर्ता नाम और पासवर्ड, और गेटवे माँगे तो क्लाइंट प्रमाणपत्र। रूट और DNS TunnelMac की नेटवर्क स्क्रिप्ट से; गेटवे द्वारा घोषित डोमेन VPN का DNS उपयोग करते हैं।"
+          }
+        }
+      }
+    },
     "Usuário e senha. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {

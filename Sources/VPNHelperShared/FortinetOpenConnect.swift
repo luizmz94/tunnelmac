@@ -21,9 +21,20 @@ import CryptoKit
 // - <dns ip=…> becomes INTERNAL_IP4_DNS ("Got IPv4 DNS server <ip>"), <dns domain=…> the search
 //   domain (CISCO_DEF_DOMAIN);
 // - --servercert sha256:/pin-sha256: hash the public key (SPKI), never the whole certificate.
+//
+// Client certificate (gnutls.c and main.c in 9.21, checked with the installed 9.21 against a
+// local TLS server that requires one): "certificate=" takes the PEM chain (leaf first),
+// "sslkey=" the "-----BEGIN ENCRYPTED PRIVATE KEY-----" file and "key-password=" its
+// passphrase, all three read from the configuration on fd 3. When the key does not open with
+// that passphrase, openconnect prints "Failed to decrypt PKCS#8 certificate file" and asks
+// "Enter PEM pass phrase:", a password form that --passwd-on-stdin answers with the login
+// password (main.c fills the first password field with it). The app therefore checks that the
+// exported key opens with its passphrase before sending the request, so that prompt never
+// comes up. The chain only identifies the client: it is never a trust anchor for the server.
 
-/// A Fortinet session through openconnect. Only password logins: SAML and client certificates
-/// stay with openfortivpn (the editor explains it and offers to switch).
+/// A Fortinet session through openconnect: username and password, optionally with a client
+/// certificate from the user's Keychain (the gateway may ask for both). SAML stays with
+/// openfortivpn (the editor explains it and offers to switch).
 public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
     public var connectionID: UUID
     public var host: String
@@ -41,16 +52,24 @@ public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
     public var gatewayCertificate: Data?
     /// "DNS da internet" chosen in the app; nil = leave the system DNS alone.
     public var internetDNS: [String]?
+    /// Client certificate exported from the Keychain for this attempt (chain, encrypted key and
+    /// the random passphrase of that export), same contract as openfortivpn's. Its passphrase is
+    /// not the login password: that one travels in `password` and reaches openconnect on stdin.
+    /// Added in protocol 12; an older helper would ignore it, so the protocol check stops that pair.
+    public var clientCertificate: ClientCertificate?
     public init(connectionID: UUID, host: String, port: Int, realm: String?, username: String, password: String,
-                trustedCertificate: String, gatewayCertificate: Data?, internetDNS: [String]? = nil) {
+                trustedCertificate: String, gatewayCertificate: Data?, internetDNS: [String]? = nil,
+                clientCertificate: ClientCertificate? = nil) {
         self.connectionID = connectionID; self.host = host; self.port = port; self.realm = realm
         self.username = username; self.password = password; self.trustedCertificate = trustedCertificate
         self.gatewayCertificate = gatewayCertificate; self.internetDNS = internetDNS
+        self.clientCertificate = clientCertificate
     }
 
     /// Validation run by the helper. Returns openconnect's server argument, its user name, the
-    /// password it reads on stdin and the SPKI pin of the approved certificate.
-    public func validated() throws -> (server: String, username: String, password: String, pin: String) {
+    /// password it reads on stdin, the SPKI pin of the approved certificate and the client
+    /// certificate in canonical PEM (nil when the profile has none).
+    public func validated() throws -> (server: String, username: String, password: String, pin: String, clientCertificate: ClientCertificate?) {
         let server = try OpenConnectConfigRenderer.fortinetServer(host: host, port: port, realm: realm ?? "")
         guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Perfil por senha exige usuário e senha.")) }
         try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
@@ -64,17 +83,26 @@ public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
         }
         let pin = trusted.isEmpty ? try FortinetCertificatePin.pin(approvedCertificate: gatewayCertificate)
                                   : try FortinetCertificatePin.pin(certificate: gatewayCertificate, trustedSHA256: trusted)
-        return (server, username, password, pin)
+        let certificate = try clientCertificate?.validated()
+        return (server, username, password, pin, certificate)
     }
 }
 
 extension FortinetOpenConnectRequest {
     /// What the helper hands to openconnect, exactly: the server argument, the password for
-    /// stdin and the configuration written to fd 3 (pinned to the approved key, no CA file).
-    public func launchConfiguration(script: String) throws -> (server: String, password: String, content: String) {
+    /// stdin, the configuration written to fd 3 (pinned to the approved key, no CA file) and the
+    /// client certificate files, if any. `writeCertificate` stores the validated certificate in
+    /// the session's protected files and returns their paths; it runs only after every other
+    /// check passed and only when the request carries a certificate, so a request with one never
+    /// produces a configuration without it.
+    public func launchConfiguration(script: String,
+                                    writeCertificate: (ClientCertificate) throws -> ClientCertificateFiles = { _ in
+                                        throw RuleViolation(ServiceLanguage.text("Arquivos do certificado do cliente inválidos."))
+                                    }) throws -> (server: String, password: String, content: String, certificate: ClientCertificateFiles?) {
         let login = try validated()
-        let content = try OpenConnectConfigRenderer.renderFortinet(username: login.username, pin: login.pin, script: script)
-        return (login.server, login.password, content)
+        let files = try login.clientCertificate.map(writeCertificate)
+        let content = try OpenConnectConfigRenderer.renderFortinet(username: login.username, pin: login.pin, script: script, clientCertificate: files)
+        return (login.server, login.password, content, files)
     }
 }
 
@@ -316,7 +344,12 @@ extension OpenConnectConfigRenderer {
     /// trust is off and no CA file is given, so GnuTLS always rejects the chain and openconnect
     /// accepts the server only when its key matches the pin (its peer-certificate callback,
     /// main.c in 9.21). A CA file would add trust anchors and a second way to accept the server.
-    public static func renderFortinet(username: String, pin: String, script: String) throws -> String {
+    ///
+    /// `clientCertificate` points at the session's own files, written by the helper: the chain
+    /// ("certificate=", the client's identity only), the encrypted key ("sslkey=") and the
+    /// passphrase of that export ("key-password="). The login password never goes here.
+    public static func renderFortinet(username: String, pin: String, script: String,
+                                      clientCertificate: ClientCertificateFiles? = nil) throws -> String {
         try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
         guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Informe o usuário.")) }
         guard script.hasPrefix("/"), script.range(of: #"^[A-Za-z0-9/._-]+$"#, options: .regularExpression) != nil else {
@@ -328,6 +361,16 @@ extension OpenConnectConfigRenderer {
         var content = "protocol=fortinet\nnon-inter\ndisable-ipv6\nno-system-trust\n"
         content += "user=\(username)\n"
         content += "servercert=pin-sha256:\(pin)\n"
+        if let files = clientCertificate {
+            let path = #"^/[A-Za-z0-9/._-]+$"#
+            guard files.certificatePath.range(of: path, options: .regularExpression) != nil,
+                  files.keyPath.range(of: path, options: .regularExpression) != nil, files.certificatePath != files.keyPath,
+                  files.passphrase.count == ClientCertificate.passphraseLength,
+                  files.passphrase.allSatisfy({ $0.isASCII && $0.isHexDigit }) else {
+                throw RuleViolation(ServiceLanguage.text("Arquivos do certificado do cliente inválidos."))
+            }
+            content += "certificate=\(files.certificatePath)\nsslkey=\(files.keyPath)\nkey-password=\(files.passphrase)\n"
+        }
         content += "script=\(script)\n"
         return content
     }

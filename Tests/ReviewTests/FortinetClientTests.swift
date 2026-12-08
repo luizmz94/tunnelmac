@@ -47,7 +47,15 @@ final class RecordingSupplementalDNS: SupplementalDNS, @unchecked Sendable {
             return true
         }
     }
-    func remove(token: String) { _ = lock.withLock { values.removeValue(forKey: token) } }
+    /// Keys whose removal fails (the store refuses it and the value stays).
+    var refusedRemovals: Set<String> = []
+    @discardableResult func remove(token: String) -> Bool {
+        lock.withLock {
+            guard !refusedRemovals.contains(token) else { return false }
+            values.removeValue(forKey: token)
+            return true
+        }
+    }
     func tokens() -> [String] { lock.withLock { Array(values.keys) } }
     func flush() { lock.withLock { flushes += 1 } }
     func value(token: String) -> [String: Any]? { lock.withLock { values[token] } }
@@ -131,7 +139,8 @@ final class FortinetClientModelTests: XCTestCase {
         var certificate = Connection(name: "Cert", server: "vpn.example.invalid", username: "ana")
         certificate.clientCertificate = ClientCertificateReference(sha1: String(repeating: "ab", count: 20), name: "Meu certificado")
         certificate.fortinetClient = .openconnect
-        XCTAssertNotNil(certificate.fortinetOpenConnectLimitation)
+        XCTAssertNil(certificate.fortinetOpenConnectLimitation, "O certificado do cliente funciona pelo OpenConnect")
+        XCTAssertEqual(try certificate.validated().clientCertificate?.name, "Meu certificado")
         // Switching back to openfortivpn changes nothing else: the certificate reference stays.
         certificate.fortinetClient = .openfortivpn
         let saved = try certificate.validated()
@@ -573,6 +582,35 @@ final class FortinetOpenConnectSessionTests: XCTestCase {
         ["Reconnected to HTTPS on vpn.example.invalid", "Established DTLS connection (using GnuTLS)."].forEach(session.clientOutput)
         XCTAssertEqual(dns.domains(token), before)
         XCTAssertEqual(before, ["search.example.invalid"])
+    }
+
+    /// The search list was moved to the group, but the store refuses to remove the script's
+    /// resolver: it stays published (zones and short names keep resolving), the group goes back
+    /// to its previous value, and the log warns instead of announcing success.
+    func testARefusedRemovalKeepsTheScriptResolverAndSaysSo() {
+        let dns = RecordingSupplementalDNS(), host = TunnelRouteHost(tunnel: ["10.99.0.53"])
+        let token = UUID().uuidString
+        let session = FortinetOpenConnectSession(token: token, routes: "/nonexistent", dns: dns, host: host)
+        var emitted: [String] = []
+        session.emit = { emitted.append($0) }
+        ["WARNING: Got split-DNS domains corp.example.invalid (not yet implemented)",
+         "WARNING: Got split-DNS server 10.99.0.53 (not yet implemented)"].forEach(session.clientOutput)
+        let script: [String: Any] = ["ServerAddresses": ["10.20.0.10"], "SearchDomains": ["corp.example.invalid"],
+                                     "SupplementalMatchDomains": ["corp.example.invalid"]]
+        _ = dns.set(token: token, value: script)
+        dns.refusedRemovals = [token]
+        session.clientOutput(ready)
+        let group = SupplementalDNSKey.group(token, 1)
+        XCTAssertEqual(dns.domains(token), ["corp.example.invalid"], "O resolver do script continua respondendo")
+        XCTAssertEqual(dns.value(token)?["SearchDomains"] as? [String], ["corp.example.invalid"])
+        XCTAssertEqual(dns.servers(group), ["10.99.0.53"], "O grupo explícito continua publicado")
+        XCTAssertNil(dns.value(group)?["SearchDomains"], "O grupo volta ao valor anterior")
+        XCTAssertTrue(emitted.contains { $0.hasPrefix("[!]") && $0.contains("corp.example.invalid") }, "\(emitted)")
+        XCTAssertFalse(emitted.contains { $0.hasPrefix("[i] corp.example.invalid") }, "Nenhuma mensagem de sucesso")
+        // Without the refusal the same sequence moves the list and removes the script's resolver.
+        dns.refusedRemovals = []
+        session.clientEnded()
+        XCTAssertNil(dns.value(group))
     }
 
     func testWhenEveryScriptZoneIsExplicitItsSearchListMovesToTheGroup() {

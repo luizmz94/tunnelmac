@@ -9,8 +9,10 @@
   split DNS that OpenConnect only reports is published per group (each group's domains with
   its own servers), keeping the Mac's default DNS. The profile's trusted SHA-256 (whole
   certificate) is checked before any credential is sent and only then turned into
-  OpenConnect's public-key pin. SAML, client certificates and second-factor prompts stay
-  with openfortivpn; the editor explains it and offers to switch. Helper protocol 11.
+  OpenConnect's public-key pin. A client certificate from the Keychain works with both
+  clients (together with the username and password); switching client keeps it. SAML and
+  second-factor prompts stay with openfortivpn; the editor explains it and offers to
+  switch. Helper protocol 12.
 
 ## 1.3.2 — 2026-11-03
 

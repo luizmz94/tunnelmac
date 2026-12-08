@@ -68,7 +68,7 @@ final class FortinetOpenConnectSession: SessionObserver {
 
     func clientEnded() {
         if !published.isEmpty {
-            published.forEach(dns.remove(token:))
+            published.forEach { dns.remove(token: $0) }
             published.removeAll()
             publishedValues.removeAll()
             dns.flush()
@@ -116,8 +116,11 @@ final class FortinetOpenConnectSession: SessionObserver {
     /// Takes the zones of the published groups out of the script's resolver. Names are compared
     /// in canonical form on both sides (lowercase, no trailing dot). When no zone is left, the
     /// script's search list is first written to the first group and read back; only then is the
-    /// script's resolver removed, so short names never stop working. A full tunnel ("" matches
-    /// every name) needs nothing: a more specific domain always wins over it.
+    /// script's resolver removed, so short names never stop working. The removal is checked too:
+    /// if the script's resolver is still there, the group goes back to its previous value (the
+    /// script's resolver still answers for every zone and short name) and the log says so, with
+    /// no success message. A full tunnel ("" matches every name) needs nothing: a more specific
+    /// domain always wins over it.
     ///
     /// Runs when the script configures the network ("connect", which reports networkReady). On a
     /// normal reconnect openconnect keeps the tunnel and runs the script with "reconnect", which
@@ -130,24 +133,35 @@ final class FortinetOpenConnectSession: SessionObserver {
         guard !overlap.isEmpty else { return }
         let remaining = match.filter { !explicit.contains(Self.canonical($0)) }
         let names = overlap.map(Self.canonical).joined(separator: ", ")
+        let notPrioritized = ServiceLanguage.text("[!] Não foi possível dar prioridade ao DNS do split DNS para \(names); o DNS geral do túnel também responde por esses domínios.")
         if remaining.isEmpty {
+            var moved: (key: String, previous: [String: Any])?
             if let search = script["SearchDomains"] as? [String], !search.isEmpty {
-                guard let first = published.first, var value = publishedValues[first] else { return }
+                guard let first = published.first, let previous = publishedValues[first] else { return }
+                var value = previous
                 value["SearchDomains"] = search
                 guard dns.set(token: first, value: value),
                       (dns.value(token: first)?["SearchDomains"] as? [String]) == search else {
                     // The group keeps its own value; the script's resolver stays as it was.
-                    if let previous = publishedValues[first] { _ = dns.set(token: first, value: previous) }
-                    emit(ServiceLanguage.text("[!] Não foi possível dar prioridade ao DNS do split DNS para \(names); o DNS geral do túnel também responde por esses domínios."))
+                    _ = dns.set(token: first, value: previous)
+                    emit(notPrioritized)
                     return
                 }
                 publishedValues[first] = value
+                moved = (first, previous)
             }
-            dns.remove(token: token)
+            guard dns.remove(token: token), dns.value(token: token) == nil else {
+                // The script's resolver is still published: it keeps answering for these zones and
+                // for short names, so the group goes back to what it was before the move.
+                if let moved, dns.set(token: moved.key, value: moved.previous) { publishedValues[moved.key] = moved.previous }
+                dns.flush()
+                emit(notPrioritized)
+                return
+            }
         } else {
             script["SupplementalMatchDomains"] = remaining
             guard dns.set(token: token, value: script) else {
-                emit(ServiceLanguage.text("[!] Não foi possível dar prioridade ao DNS do split DNS para \(names); o DNS geral do túnel também responde por esses domínios."))
+                emit(notPrioritized)
                 return
             }
         }
