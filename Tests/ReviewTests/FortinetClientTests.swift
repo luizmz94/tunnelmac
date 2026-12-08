@@ -132,21 +132,19 @@ final class FortinetClientModelTests: XCTestCase {
         XCTAssertEqual(VPNProtocol.fortinet.runtimes, [.openconnect, .openfortivpn])
     }
 
-    func testOpenConnectLimitationsKeepTheProfileData() throws {
+    func testSwitchingClientKeepsTheProfileData() throws {
         var saml = Connection(name: "SAML", server: "vpn.example.invalid", authentication: .saml)
         saml.fortinetClient = .openconnect
-        XCTAssertNotNil(saml.fortinetOpenConnectLimitation)
+        XCTAssertEqual(try saml.validated().authentication, .saml, "SAML funciona pelo OpenConnect")
         var certificate = Connection(name: "Cert", server: "vpn.example.invalid", username: "ana")
         certificate.clientCertificate = ClientCertificateReference(sha1: String(repeating: "ab", count: 20), name: "Meu certificado")
         certificate.fortinetClient = .openconnect
-        XCTAssertNil(certificate.fortinetOpenConnectLimitation, "O certificado do cliente funciona pelo OpenConnect")
         XCTAssertEqual(try certificate.validated().clientCertificate?.name, "Meu certificado")
         // Switching back to openfortivpn changes nothing else: the certificate reference stays.
         certificate.fortinetClient = .openfortivpn
         let saved = try certificate.validated()
         XCTAssertEqual(saved.clientCertificate?.name, "Meu certificado")
         XCTAssertEqual(saved.runtime, .openfortivpn)
-        XCTAssertNil(Connection(name: "Senha", server: "vpn.example.invalid", username: "ana").fortinetOpenConnectLimitation)
     }
 
     func testBackupRoundTripKeepsChoiceAndLegacyEntries() throws {
@@ -671,7 +669,7 @@ final class FortinetClientLaunchTests: XCTestCase {
     }
 
     private func settle(_ session: Session) async {
-        for _ in 0..<200 where session.state == .authorizing { try? await Task.sleep(nanoseconds: 5_000_000) }
+        for _ in 0..<400 where [.authorizing, .authenticating].contains(session.state) { try? await Task.sleep(nanoseconds: 5_000_000) }
     }
 
     func testTheChosenClientIsTheOneThatRuns() async {
@@ -802,9 +800,10 @@ final class FortinetClientLaunchTests: XCTestCase {
         XCTAssertTrue(capture.chain.isEmpty)
     }
 
-    func testUnsupportedCombinationNeverFallsBackToTheOtherClient() async {
+    func testFailedSAMLLoginNeverFallsBackToTheOtherClient() async {
         let box = Box()
         let manager = manager(probe: GatewayCertificateProbe(trusted: true, leaf: FortinetFixtures.certificate, error: nil), box: box)
+        manager.harness?.fortinetSAMLLogin = { _, _ in throw AppFailure("O login no navegador não retornou em 5 minutos.") }
         var saml = Connection(name: "SAML", server: "vpn.example.invalid", authentication: .saml)
         saml.fortinetClient = .openconnect
         manager.connect(saml, password: nil)
@@ -818,7 +817,7 @@ final class FortinetClientLaunchTests: XCTestCase {
         session.begin(client: "OpenConnect")
         session.acceptFortinetOpenConnect("User input required in non-interactive mode")
         XCTAssertTrue(session.authenticationRejected && session.retryBlocked)
-        XCTAssertTrue(session.logs.last?.contains("openfortivpn") == true)
+        XCTAssertTrue(session.logs.last?.contains("SAML") == true)
         let refused = Session(id: UUID())
         refused.begin(client: "OpenConnect")
         refused.acceptFortinetOpenConnect("Invalid credentials; try again.")

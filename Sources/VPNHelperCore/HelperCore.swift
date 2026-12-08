@@ -454,7 +454,8 @@ public final class HelperCore {
     }
 
     /// Fortinet SSL VPN through the approved openconnect: config on fd 3, the password on stdin
-    /// (fd 4), the helper's vpnc-script for addresses, routes and the tunnel's DNS, and the
+    /// (fd 4) or, for SAML, the session of the app's browser login with --cookie-on-stdin
+    /// (supervisor --openconnect-cookie, which checks its format again), the helper's vpnc-script for addresses, routes and the tunnel's DNS, and the
     /// gateway's split DNS published by FortinetOpenConnectSession once the network is ready.
     /// The certificate the app approved (by the profile's SHA-256 or by macOS) becomes
     /// openconnect's SPKI pin, its only source of trust (no CA file); a certificate that does
@@ -474,7 +475,7 @@ public final class HelperCore {
         let token = UUID().uuidString
         let routes = GlobalProtectNetwork.routesFile(work: store.work, token: token)
         var content: Data
-        let login: (server: String, password: String, content: String, certificate: ClientCertificateFiles?)
+        let login: (server: String, password: String, cookie: String?, content: String, certificate: ClientCertificateFiles?)
         let internetServers: [String]?
         var wroteCertificate = false
         do {
@@ -497,12 +498,14 @@ public final class HelperCore {
         environment["TUNNELMAC_ROUTES"] = routes
         environment["TUNNELMAC_PROTOCOL"] = "fortinet"
         let dns = configuration.supplementalDNS, host = configuration.wireGuardHost, internetDNS = self.internetDNS, certificateStore = self.store
-        let secret = login.password
+        let secret = login.cookie ?? login.password
+        let mode = login.cookie == nil ? "--openconnect" : "--openconnect-cookie"
         // The key's passphrase is filtered like the password, although openconnect never prints it.
+        // A SAML session is also filtered without its "SVPNCOOKIE=" prefix (OutputLineFilter).
         let secrets = ([secret] + [login.certificate?.passphrase].compactMap { $0 }).filter { $0.count >= 4 }
         let certificate = login.certificate != nil
         let response = launch(connectionID: request.connectionID, client: client, runtime: runtime, content: content, cookie: secret,
-                              supervisorArguments: ["--openconnect", runtime.executable, login.server], plan: LaunchPlan(clientArguments: [], mode: .none),
+                              supervisorArguments: [mode, runtime.executable, login.server], plan: LaunchPlan(clientArguments: [], mode: .none),
                               secrets: secrets, token: token, environment: environment) { [queue] runner in
             let session = FortinetOpenConnectSession(token: token, routes: routes, dns: dns, host: host)
             session.emit = { [weak runner] line in queue.async { runner?.pump.enqueue(.line(line)) } }

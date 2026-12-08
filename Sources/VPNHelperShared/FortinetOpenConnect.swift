@@ -31,10 +31,18 @@ import CryptoKit
 // password (main.c fills the first password field with it). The app therefore checks that the
 // exported key opens with its passphrase before sending the request, so that prompt never
 // comes up. The chain only identifies the client: it is never a trust anchor for the server.
+//
+// SAML (fortinet.c and main.c in 9.21): openconnect has no Fortinet SAML login of its own. With
+// --cookie-on-stdin it reads one line, "SVPNCOOKIE=<value>", skips the login entirely
+// (openconnect_obtain_cookie runs only without a cookie) and fortinet_configure splits it into
+// the SVPNCOOKIE cookie for /remote/fortisslvpn_xml and the tunnel. A refused session ends with
+// "Cookie was rejected by server; exiting." (exit 2). The app performs the browser login, as
+// openfortivpn does (local callback on 127.0.0.1:8020, then GET /remote/saml/auth_id?id=…),
+// and the helper hands the resulting session to openconnect on stdin; no user name is sent.
 
-/// A Fortinet session through openconnect: username and password, optionally with a client
-/// certificate from the user's Keychain (the gateway may ask for both). SAML stays with
-/// openfortivpn (the editor explains it and offers to switch).
+/// A Fortinet session through openconnect: username and password, or the session of a SAML
+/// login the app completed in the browser; either one optionally with a client certificate from
+/// the user's Keychain (the gateway may ask for it).
 public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
     public var connectionID: UUID
     public var host: String
@@ -57,24 +65,39 @@ public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
     /// not the login password: that one travels in `password` and reaches openconnect on stdin.
     /// Added in protocol 12; an older helper would ignore it, so the protocol check stops that pair.
     public var clientCertificate: ClientCertificate?
+    /// SAML: "SVPNCOOKIE=<value>" from the browser login the app completed (memory only, never
+    /// saved), handed to openconnect on stdin with --cookie-on-stdin. A SAML request carries an
+    /// empty password and sends no user name. Added in protocol 13; an older helper would demand
+    /// a password, and the protocol check stops that pair before the browser opens.
+    public var cookie: String?
     public init(connectionID: UUID, host: String, port: Int, realm: String?, username: String, password: String,
                 trustedCertificate: String, gatewayCertificate: Data?, internetDNS: [String]? = nil,
-                clientCertificate: ClientCertificate? = nil) {
+                clientCertificate: ClientCertificate? = nil, cookie: String? = nil) {
         self.connectionID = connectionID; self.host = host; self.port = port; self.realm = realm
         self.username = username; self.password = password; self.trustedCertificate = trustedCertificate
         self.gatewayCertificate = gatewayCertificate; self.internetDNS = internetDNS
-        self.clientCertificate = clientCertificate
+        self.clientCertificate = clientCertificate; self.cookie = cookie
     }
 
-    /// Validation run by the helper. Returns openconnect's server argument, its user name, the
-    /// password it reads on stdin, the SPKI pin of the approved certificate and the client
-    /// certificate in canonical PEM (nil when the profile has none).
-    public func validated() throws -> (server: String, username: String, password: String, pin: String, clientCertificate: ClientCertificate?) {
+    /// Validation run by the helper. Returns openconnect's server argument, its user name (empty
+    /// for SAML), the password it reads on stdin (empty for SAML), the SAML session (nil for a
+    /// password login), the SPKI pin of the approved certificate and the client certificate in
+    /// canonical PEM (nil when the profile has none).
+    public func validated() throws -> (server: String, username: String, password: String, cookie: String?, pin: String,
+                                       clientCertificate: ClientCertificate?) {
         let server = try OpenConnectConfigRenderer.fortinetServer(host: host, port: port, realm: realm ?? "")
-        guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Perfil por senha exige usuário e senha.")) }
-        try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
-        guard GlobalProtectRules.isValidPassword(password) else {
-            throw RuleViolation(ServiceLanguage.text("Perfil por senha exige usuário e senha."))
+        let user: String
+        if let cookie {
+            guard password.isEmpty else { throw RuleViolation(ServiceLanguage.text("Perfil SAML não envia senha.")) }
+            guard SAMLCookieRules.isValid(cookie) else { throw RuleViolation(ServiceLanguage.text("Sessão SAML em formato inesperado.")) }
+            user = ""
+        } else {
+            guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Perfil por senha exige usuário e senha.")) }
+            try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
+            guard GlobalProtectRules.isValidPassword(password) else {
+                throw RuleViolation(ServiceLanguage.text("Perfil por senha exige usuário e senha."))
+            }
+            user = username
         }
         if let internetDNS { _ = try ConnectionRules.internetDNS(internetDNS) }
         let trusted = try ConnectionRules.normalizedCertificate(trustedCertificate)
@@ -84,25 +107,28 @@ public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
         let pin = trusted.isEmpty ? try FortinetCertificatePin.pin(approvedCertificate: gatewayCertificate)
                                   : try FortinetCertificatePin.pin(certificate: gatewayCertificate, trustedSHA256: trusted)
         let certificate = try clientCertificate?.validated()
-        return (server, username, password, pin, certificate)
+        return (server, user, cookie == nil ? password : "", cookie, pin, certificate)
     }
 }
 
 extension FortinetOpenConnectRequest {
-    /// What the helper hands to openconnect, exactly: the server argument, the password for
-    /// stdin, the configuration written to fd 3 (pinned to the approved key, no CA file) and the
-    /// client certificate files, if any. `writeCertificate` stores the validated certificate in
+    /// What the helper hands to openconnect, exactly: the server argument, the password or the
+    /// SAML session for stdin (one of the two is empty/nil), the configuration written to fd 3
+    /// (pinned to the approved key, no CA file, no user name for SAML) and the client certificate
+    /// files, if any. `writeCertificate` stores the validated certificate in
     /// the session's protected files and returns their paths; it runs only after every other
     /// check passed and only when the request carries a certificate, so a request with one never
     /// produces a configuration without it.
     public func launchConfiguration(script: String,
                                     writeCertificate: (ClientCertificate) throws -> ClientCertificateFiles = { _ in
                                         throw RuleViolation(ServiceLanguage.text("Arquivos do certificado do cliente inválidos."))
-                                    }) throws -> (server: String, password: String, content: String, certificate: ClientCertificateFiles?) {
+                                    }) throws -> (server: String, password: String, cookie: String?, content: String,
+                                                  certificate: ClientCertificateFiles?) {
         let login = try validated()
         let files = try login.clientCertificate.map(writeCertificate)
-        let content = try OpenConnectConfigRenderer.renderFortinet(username: login.username, pin: login.pin, script: script, clientCertificate: files)
-        return (login.server, login.password, content, files)
+        let content = try OpenConnectConfigRenderer.renderFortinet(username: login.cookie == nil ? login.username : nil, pin: login.pin,
+                                                                    script: script, clientCertificate: files)
+        return (login.server, login.password, login.cookie, content, files)
     }
 }
 
@@ -338,7 +364,8 @@ extension OpenConnectConfigRenderer {
         return realm.isEmpty ? server : "https://\(server)/remote/login?realm=\(realm)"
     }
 
-    /// openconnect configuration of a Fortinet session (fd 3). The password goes on stdin only.
+    /// openconnect configuration of a Fortinet session (fd 3). The password, or the SAML session,
+    /// goes on stdin only. `username` nil = SAML: openconnect skips the login and no "user=" is sent.
     /// `pin` is the SPKI pin of the certificate the app approved (by the profile's digest or by
     /// macOS), never the profile's digest itself, and it is the only source of trust: system
     /// trust is off and no CA file is given, so GnuTLS always rejects the chain and openconnect
@@ -348,10 +375,12 @@ extension OpenConnectConfigRenderer {
     /// `clientCertificate` points at the session's own files, written by the helper: the chain
     /// ("certificate=", the client's identity only), the encrypted key ("sslkey=") and the
     /// passphrase of that export ("key-password="). The login password never goes here.
-    public static func renderFortinet(username: String, pin: String, script: String,
+    public static func renderFortinet(username: String?, pin: String, script: String,
                                       clientCertificate: ClientCertificateFiles? = nil) throws -> String {
-        try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
-        guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Informe o usuário.")) }
+        if let username {
+            try ConnectionRules.checkConfigValue(username, label: ServiceLanguage.text("Usuário"))
+            guard !username.isEmpty else { throw RuleViolation(ServiceLanguage.text("Informe o usuário.")) }
+        }
         guard script.hasPrefix("/"), script.range(of: #"^[A-Za-z0-9/._-]+$"#, options: .regularExpression) != nil else {
             throw RuleViolation(ServiceLanguage.text("Script de rede inválido."))
         }
@@ -359,7 +388,7 @@ extension OpenConnectConfigRenderer {
             throw RuleViolation(ServiceLanguage.text("Certificado do gateway em formato inesperado."))
         }
         var content = "protocol=fortinet\nnon-inter\ndisable-ipv6\nno-system-trust\n"
-        content += "user=\(username)\n"
+        if let username { content += "user=\(username)\n" }
         content += "servercert=pin-sha256:\(pin)\n"
         if let files = clientCertificate {
             let path = #"^/[A-Za-z0-9/._-]+$"#

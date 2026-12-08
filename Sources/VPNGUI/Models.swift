@@ -220,16 +220,6 @@ struct Connection: Codable, Identifiable, Equatable {
     var usesFortinetOpenConnect: Bool { kind == .fortinet && effectiveFortinetClient == .openconnect }
     /// The VPN client the service runs for this connection.
     var runtime: RuntimeKind { kind == .fortinet ? effectiveFortinetClient.runtime : kind.runtime }
-    /// What this Fortinet profile uses that the OpenConnect client of TunnelMac does not do yet;
-    /// nil when OpenConnect can run it. The profile and its Keychain items stay as they are.
-    /// A client certificate works with both clients (with the username and password).
-    var fortinetOpenConnectLimitation: String? {
-        guard kind == .fortinet else { return nil }
-        if authentication == .saml {
-            return String(localized: "O login SAML pelo navegador ainda não funciona com o OpenConnect no TunnelMac. Use o openfortivpn para esta conexão.")
-        }
-        return nil
-    }
     /// OpenVPN and WireGuard connections come from an imported profile file.
     var usesProfile: Bool { kind == .openvpn || kind == .wireguard }
     /// Whether connecting needs the password saved in the Keychain.

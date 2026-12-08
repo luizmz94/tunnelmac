@@ -857,19 +857,11 @@ struct ConnectionEditor: View {
                 Label { Text("\(client.title) \(model.service.status?.runtime(client.runtime)?.version ?? "") aprovado") }
                     icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
             }
-            if client == .openconnect, let limitation = connection.fortinetOpenConnectLimitation {
-                Label { Text(limitation).fixedSize(horizontal: false, vertical: true) }
-                    icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-                HStack {
-                    Spacer()
-                    Button("Usar o \(FortinetClient.openfortivpn.title)") { fortinetClient.wrappedValue = .openfortivpn }
-                }
-            }
         } header: {
             Text("Cliente VPN")
         } footer: {
             Text(client == .openconnect
-                 ? "Usuário e senha, com certificado do cliente se o gateway pedir. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN."
+                 ? "Usuário e senha ou SAML no navegador, com certificado do cliente se o gateway pedir. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN."
                  : "Usuário e senha, SAML no navegador e certificado do cliente.")
                 .font(.footnote).foregroundStyle(.secondary)
         }
@@ -1091,9 +1083,6 @@ struct ConnectionEditor: View {
                 connection.server = gateway.host
                 connection.port = gateway.port
                 connection.realm = gateway.realm
-                if connection.usesFortinetOpenConnect, let limitation = connection.fortinetOpenConnectLimitation {
-                    throw AppFailure(limitation)
-                }
                 try await model.saveAsync(connection, password: password)
             }
             saved(); dismiss()

@@ -38,6 +38,15 @@ enum ClientIdentities {
     /// Exports the identity for one connection attempt. The private key leaves the Keychain
     /// only as encrypted PKCS#8, under a random passphrase that exists only in this request.
     /// macOS may ask the user to allow TunnelMac to use the key ("Sempre permitir").
+    /// The Keychain identity itself, for the app's own TLS request that ends a Fortinet SAML login
+    /// through OpenConnect (GET /remote/saml/auth_id): URLSession signs with the key in place.
+    static func identity(_ reference: ClientCertificateReference) throws -> SecIdentity {
+        guard let match = identities().first(where: { $0.info.sha1 == reference.sha1.lowercased() }) else {
+            throw AppFailure(String(localized: "O certificado do cliente \"\(reference.name)\" não foi encontrado no Keychain. Edite a conexão e escolha-o de novo."))
+        }
+        return match.identity
+    }
+
     static func export(_ reference: ClientCertificateReference) throws -> ClientCertificate {
         guard let match = identities().first(where: { $0.info.sha1 == reference.sha1.lowercased() }) else {
             throw AppFailure(String(localized: "O certificado do cliente \"\(reference.name)\" não foi encontrado no Keychain. Edite a conexão e escolha-o de novo."))

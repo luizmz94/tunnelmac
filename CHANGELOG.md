@@ -10,9 +10,15 @@
   its own servers), keeping the Mac's default DNS. The profile's trusted SHA-256 (whole
   certificate) is checked before any credential is sent and only then turned into
   OpenConnect's public-key pin. A client certificate from the Keychain works with both
-  clients (together with the username and password); switching client keeps it. SAML and
-  second-factor prompts stay with openfortivpn; the editor explains it and offers to
-  switch. Helper protocol 12.
+  clients (together with the username and password); switching client keeps it. SAML works
+  with both clients too: with OpenConnect the app performs the login in the default browser
+  (local return on 127.0.0.1:8020, then the gateway session exchanged with the approved key
+  only) and
+  hands the session to OpenConnect on stdin; each connection opens a new browser login. The
+  return carries only an id that cannot be tied to the login opened; the guide explains it.
+  Second-factor prompts typed as a code still need SAML or openfortivpn. Helper protocol 13.
+- SAML: the log line "Autenticação SAML na porta local" showed the port as 8.020 in
+  Portuguese; it now shows 8020.
 
 ## 1.3.2 — 2026-11-03
 
