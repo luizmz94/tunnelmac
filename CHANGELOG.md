@@ -17,6 +17,9 @@
   hands the session to OpenConnect on stdin; each connection opens a new browser login. The
   return carries only an id that cannot be tied to the login opened; the guide explains it.
   Second-factor prompts typed as a code still need SAML or openfortivpn. Helper protocol 13.
+- Fortinet through OpenConnect: a gateway given as an IPv6 literal ([2001:db8::1] or
+  [2001:db8::1]:10443) failed with "Servidor inválido" before the certificate check. The
+  check, the SAML URLs and openconnect's server argument now always bracket the address.
 - SAML: the log line "Autenticação SAML na porta local" showed the port as 8.020 in
   Portuguese; it now shows 8020.
 

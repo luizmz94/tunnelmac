@@ -358,8 +358,9 @@ public enum SupplementalDNSKey {
 extension OpenConnectConfigRenderer {
     /// Positional server argument of a Fortinet session: host or host:port (443 omitted), and the
     /// login page with "?realm=" when the gateway uses a realm (openconnect reads it from there).
+    /// An IPv6 literal is always bracketed ("[2001:db8::1]:10443"), as openconnect's URL parser expects.
     public static func fortinetServer(host: String, port: Int, realm: String) throws -> String {
-        let server = try self.server(host: host, port: port)
+        let server = try self.server(host: ConnectionRules.urlHost(try ConnectionRules.normalizedHost(host)), port: port)
         try ConnectionRules.checkRealm(realm)
         return realm.isEmpty ? server : "https://\(server)/remote/login?realm=\(realm)"
     }

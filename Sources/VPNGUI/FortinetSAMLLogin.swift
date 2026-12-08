@@ -32,7 +32,7 @@ enum FortinetSAML {
     static func startURL(host: String, port: Int, realm: String) -> URL? {
         var components = URLComponents()
         components.scheme = "https"
-        components.host = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        components.host = ConnectionRules.urlHost(host)
         components.port = port
         components.path = "/remote/saml/start"
         var query = "redirect=1"
@@ -49,7 +49,7 @@ enum FortinetSAML {
         guard isValidID(id) else { return nil }
         var components = URLComponents()
         components.scheme = "https"
-        components.host = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        components.host = ConnectionRules.urlHost(host)
         components.port = port
         components.path = "/remote/saml/auth_id"
         components.percentEncodedQuery = "id=" + id

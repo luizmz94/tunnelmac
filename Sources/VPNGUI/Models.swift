@@ -27,10 +27,12 @@ enum GatewayAddress {
         return (host, port, realm)
     }
 
-    /// Text shown in the field and in lists: the port only when it is not 443.
+    /// Text shown in the field and in lists: the port only when it is not 443. An IPv6 literal
+    /// goes in brackets before a port or realm is appended, so that `parse` reads the same
+    /// address, port and realm back (the editor saves what it shows).
     static func display(host: String, port: Int, realm: String) -> String {
         guard !host.isEmpty else { return "" }
-        var text = host
+        var text = port != defaultPort || !realm.isEmpty ? ConnectionRules.urlHost(host) : host
         if port != defaultPort { text += ":\(port)" }
         if !realm.isEmpty { text += (port == defaultPort ? ":\(port)" : "") + "/\(realm)" }
         return text

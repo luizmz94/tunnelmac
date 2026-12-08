@@ -1270,13 +1270,18 @@ struct GatewayCertificateProbe: Equatable {
     var leaf: Data?
     var error: String?
 
-    static func run(host: String, port: Int) async -> GatewayCertificateProbe {
+    /// The URL of the one handshake: "https://host[:port]/", an IPv6 literal in brackets.
+    static func url(host: String, port: Int) -> URL? {
         var components = URLComponents()
         components.scheme = "https"
-        components.host = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        components.host = ConnectionRules.urlHost(host)
         if port != 443 { components.port = port }
         components.path = "/"
-        guard let url = components.url else { return GatewayCertificateProbe(trusted: nil, leaf: nil, error: String(localized: "Servidor inválido.")) }
+        return components.url
+    }
+
+    static func run(host: String, port: Int) async -> GatewayCertificateProbe {
+        guard let url = url(host: host, port: port) else { return GatewayCertificateProbe(trusted: nil, leaf: nil, error: String(localized: "Servidor inválido.")) }
         let (trusted, chain, error) = await NetworkCertificates.handshake(url)
         return GatewayCertificateProbe(trusted: trusted, leaf: chain.first.map { SecCertificateCopyData($0) as Data }, error: error)
     }
