@@ -28,6 +28,15 @@ public enum ConnectionRules {
         return value
     }
 
+    /// The host as it goes into a URL authority or openconnect's server argument: an IPv6
+    /// literal always in brackets ("[2001:db8::1]", whether saved with or without them), names
+    /// and IPv4 unchanged. Without brackets, URLComponents builds no URL and openconnect reads
+    /// the last group of the address as the port.
+    public static func urlHost(_ host: String) -> String {
+        let bare = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        return bare.contains(":") ? "[\(bare)]" : bare
+    }
+
     public static func checkPort(_ port: Int) throws {
         guard (1...65535).contains(port) else { throw RuleViolation(ServiceLanguage.text("A porta deve estar entre 1 e 65535.")) }
     }

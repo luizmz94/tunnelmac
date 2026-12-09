@@ -38,6 +38,15 @@ enum ClientIdentities {
     /// Exports the identity for one connection attempt. The private key leaves the Keychain
     /// only as encrypted PKCS#8, under a random passphrase that exists only in this request.
     /// macOS may ask the user to allow TunnelMac to use the key ("Sempre permitir").
+    /// The Keychain identity itself, for the app's own TLS request that ends a Fortinet SAML login
+    /// through OpenConnect (GET /remote/saml/auth_id): URLSession signs with the key in place.
+    static func identity(_ reference: ClientCertificateReference) throws -> SecIdentity {
+        guard let match = identities().first(where: { $0.info.sha1 == reference.sha1.lowercased() }) else {
+            throw AppFailure(String(localized: "O certificado do cliente \"\(reference.name)\" não foi encontrado no Keychain. Edite a conexão e escolha-o de novo."))
+        }
+        return match.identity
+    }
+
     static func export(_ reference: ClientCertificateReference) throws -> ClientCertificate {
         guard let match = identities().first(where: { $0.info.sha1 == reference.sha1.lowercased() }) else {
             throw AppFailure(String(localized: "O certificado do cliente \"\(reference.name)\" não foi encontrado no Keychain. Edite a conexão e escolha-o de novo."))
@@ -52,9 +61,10 @@ enum ClientIdentities {
         let passphrase = bytes.map { String(format: "%02x", $0) }.joined()
         var parameters = SecItemImportExportKeyParameters()
         parameters.version = UInt32(SEC_KEY_IMPORT_EXPORT_PARAMS_VERSION)
-        parameters.passphrase = Unmanaged.passUnretained(passphrase as CFString)
+        let cfPassphrase = passphrase as CFString
+        parameters.passphrase = Unmanaged.passUnretained(cfPassphrase)
         var exported: CFData?
-        status = withExtendedLifetime(passphrase) {
+        status = withExtendedLifetime(cfPassphrase) {
             SecItemExport(key, .formatWrappedPKCS8, .pemArmour, &parameters, &exported)
         }
         guard status == errSecSuccess, let exported, let pem = String(data: exported as Data, encoding: .utf8) else {
@@ -65,6 +75,30 @@ enum ClientIdentities {
         }.joined()
         do { return try ClientCertificate(certificate: certificate, key: pem, passphrase: passphrase).validated() }
         catch let violation as RuleViolation { throw AppFailure(violation.message) }
+    }
+
+    /// Fortinet through OpenConnect: the exported key opens with its passphrase and belongs to
+    /// the certificate. openconnect answers a key that does not open by asking for its
+    /// passphrase, and --passwd-on-stdin would hand it the login password, so the request only
+    /// leaves when this check passed. Nothing is added to any keychain.
+    static func checkExport(_ exported: ClientCertificate) throws {
+        var parameters = SecItemImportExportKeyParameters()
+        parameters.version = UInt32(SEC_KEY_IMPORT_EXPORT_PARAMS_VERSION)
+        let cfPassphrase = exported.passphrase as CFString
+        parameters.passphrase = Unmanaged.passUnretained(cfPassphrase)
+        var format = SecExternalFormat.formatWrappedPKCS8, type = SecExternalItemType.itemTypePrivateKey
+        var items: CFArray?
+        let status = withExtendedLifetime(cfPassphrase) {
+            SecItemImport(Data(exported.key.utf8) as CFData, nil, &format, &type, [], &parameters, nil, &items)
+        }
+        guard status == errSecSuccess, let key = (items as? [SecKey])?.first, let publicKey = SecKeyCopyPublicKey(key) else {
+            throw AppFailure(String(localized: "A cópia da chave do certificado do cliente exportada para esta conexão não abriu; nada foi enviado ao gateway. Conecte de novo; se repetir, importe o certificado outra vez."))
+        }
+        guard let leaf = try? PEM.blocks(exported.certificate, label: "CERTIFICATE").first,
+              let certificate = SecCertificateCreateWithData(nil, leaf as CFData), let certificateKey = SecCertificateCopyKey(certificate),
+              let a = SecKeyCopyExternalRepresentation(publicKey, nil) as Data?, a == SecKeyCopyExternalRepresentation(certificateKey, nil) as Data? else {
+            throw AppFailure(String(localized: "A chave do Keychain não corresponde ao certificado do cliente escolhido; nada foi enviado ao gateway. Edite a conexão e escolha o certificado de novo."))
+        }
     }
 
     /// Imports a .p12/.pfx into the login keychain (the password is used only here) and

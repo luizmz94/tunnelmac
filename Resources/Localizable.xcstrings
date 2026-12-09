@@ -963,6 +963,40 @@
         }
       }
     },
+    "%@ indisponível": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nicht verfügbar"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ unavailable"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no disponible"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ indisponible"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ उपलब्ध नहीं"
+          }
+        }
+      }
+    },
     "%@ não é uma chave WireGuard válida (base64 de 32 bytes).": {
       "localizations": {
         "de": {
@@ -2273,6 +2307,40 @@
         }
       }
     },
+    "A chave do Keychain não corresponde ao certificado do cliente escolhido; nada foi enviado ao gateway. Edite a conexão e escolha o certificado de novo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Schlüssel im Schlüsselbund passt nicht zum gewählten Client-Zertifikat; nichts wurde an das Gateway gesendet. Bearbeite die Verbindung und wähle das Zertifikat erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Keychain key does not match the chosen client certificate; nothing was sent to the gateway. Edit the connection and choose the certificate again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clave del Llavero no corresponde al certificado de cliente elegido; no se envió nada al gateway. Edita la conexión y vuelve a elegir el certificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La clé du trousseau ne correspond pas au certificat client choisi ; rien n'a été envoyé à la passerelle. Modifiez la connexion et choisissez à nouveau le certificat."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keychain की कुंजी चुने गए क्लाइंट प्रमाणपत्र से मेल नहीं खाती; गेटवे को कुछ नहीं भेजा गया। कनेक्शन संपादित करें और प्रमाणपत्र फिर से चुनें।"
+          }
+        }
+      }
+    },
     "A conexão e o perfil serão removidos.": {
       "localizations": {
         "de": {
@@ -2479,6 +2547,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "सुझाया गया सुधार अब प्रोफ़ाइल पर लागू नहीं होता।"
+          }
+        }
+      }
+    },
+    "A cópia da chave do certificado do cliente exportada para esta conexão não abriu; nada foi enviado ao gateway. Conecte de novo; se repetir, importe o certificado outra vez.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die für diese Verbindung exportierte Kopie des Schlüssels des Client-Zertifikats ließ sich nicht öffnen; nichts wurde an das Gateway gesendet. Verbinde erneut; passiert es wieder, importiere das Zertifikat noch einmal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The copy of the client certificate's key exported for this connection did not open; nothing was sent to the gateway. Connect again; if it happens again, import the certificate once more."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia de la clave del certificado de cliente exportada para esta conexión no se abrió; no se envió nada al gateway. Conecta de nuevo; si se repite, importa el certificado otra vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copie de la clé du certificat client exportée pour cette connexion ne s'est pas ouverte ; rien n'a été envoyé à la passerelle. Reconnectez-vous ; si cela se reproduit, importez à nouveau le certificat."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस कनेक्शन के लिए निर्यात की गई क्लाइंट प्रमाणपत्र की कुंजी की प्रति नहीं खुली; गेटवे को कुछ नहीं भेजा गया। फिर से कनेक्ट करें; दोबारा हो तो प्रमाणपत्र फिर से इंपोर्ट करें।"
           }
         }
       }
@@ -2723,6 +2825,80 @@
           "stringUnit": {
             "state": "translated",
             "value": "पोर्ट 1 और 65535 के बीच होना चाहिए।"
+          }
+        }
+      }
+    },
+    "A porta local %@ ainda está sendo liberada pela conexão anterior; aguardando até %@ segundos.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der lokale Port %@ wird noch von der vorherigen Verbindung freigegeben; warte bis zu %@ Sekunden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local port %@ is still being released by the previous connection; waiting up to %@ seconds."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El puerto local %@ todavía lo está liberando la conexión anterior; esperando hasta %@ segundos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le port local %@ est encore en cours de libération par la connexion précédente ; attente jusqu’à %@ secondes."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लोकल पोर्ट %@ अभी पिछले कनेक्शन से मुक्त हो रहा है; %@ सेकंड तक प्रतीक्षा की जा रही है।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "A porta local %1$@ ainda está sendo liberada pela conexão anterior; aguardando até %2$@ segundos."
+          }
+        }
+      }
+    },
+    "A porta local %@ do retorno SAML está em uso por outro programa (outro login SAML ou VPN). Feche-o e conecte de novo.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der lokale Port %@ für die SAML-Rückmeldung wird von einem anderen Programm verwendet (eine andere SAML-Anmeldung oder ein VPN). Beende es und verbinde dich erneut."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Local port %@ for the SAML return is in use by another program (another SAML login or VPN). Close it and connect again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El puerto local %@ del retorno SAML está en uso por otro programa (otro inicio de sesión SAML o VPN). Ciérralo y conéctate de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le port local %@ du retour SAML est utilisé par un autre programme (une autre connexion SAML ou un VPN). Fermez-le et reconnectez-vous."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML वापसी का लोकल पोर्ट %@ किसी दूसरे प्रोग्राम (दूसरा SAML लॉगिन या VPN) द्वारा उपयोग में है। उसे बंद करें और फिर से कनेक्ट करें।"
           }
         }
       }
@@ -3267,6 +3443,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "किसी भी ऐप से, खोज तैयार रखकर मेनू खोलता है।"
+          }
+        }
+      }
+    },
+    "Abrindo o login SAML no navegador; o gateway devolve o resultado ao TunnelMac na porta local %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML-Anmeldung wird im Browser geöffnet; das Gateway gibt das Ergebnis über den lokalen Port %@ an TunnelMac zurück."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opening the SAML login in the browser; the gateway returns the result to TunnelMac on local port %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abriendo el inicio de sesión SAML en el navegador; el gateway devuelve el resultado a TunnelMac en el puerto local %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouverture de la connexion SAML dans le navigateur ; la passerelle renvoie le résultat à TunnelMac sur le port local %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ब्राउज़र में SAML लॉगिन खोला जा रहा है; गेटवे परिणाम लोकल पोर्ट %@ पर TunnelMac को लौटाता है।"
           }
         }
       }
@@ -6813,7 +7023,42 @@
         }
       }
     },
+    "Autenticação SAML na porta local %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML-Authentifizierung auf dem lokalen Port %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML authentication on local port %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autenticación SAML en el puerto local %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Authentification SAML sur le port local %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लोकल पोर्ट %@ पर SAML प्रमाणीकरण।"
+          }
+        }
+      }
+    },
     "Autenticação SAML na porta local %lld.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -8879,6 +9124,40 @@
         }
       }
     },
+    "Certificado do gateway em formato inesperado.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gateway-Zertifikat in unerwartetem Format."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gateway certificate in an unexpected format."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificado del gateway en un formato inesperado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certificat de la passerelle dans un format inattendu."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे प्रमाणपत्र अप्रत्याशित फ़ॉर्मैट में है।"
+          }
+        }
+      }
+    },
     "Certificado do gateway não confiado": {
       "localizations": {
         "de": {
@@ -9453,6 +9732,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "क्लाइंट"
+          }
+        }
+      }
+    },
+    "Cliente VPN": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN-Client"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN client"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliente VPN"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client VPN"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN क्लाइंट"
           }
         }
       }
@@ -10967,6 +11280,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "कनेक्शन, पासवर्ड और प्राथमिकताएँ, पासवर्ड वाली एक फ़ाइल में।"
+          }
+        }
+      }
+    },
+    "Conferindo o certificado do gateway antes de enviar as credenciais.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gateway-Zertifikat wird vor dem Senden der Zugangsdaten geprüft."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking the gateway certificate before sending the credentials."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comprobando el certificado del gateway antes de enviar las credenciales."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vérification du certificat de la passerelle avant l’envoi des identifiants."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "क्रेडेंशियल भेजने से पहले गेटवे का प्रमाणपत्र जाँचा जा रहा है।"
           }
         }
       }
@@ -17152,7 +17499,42 @@
         }
       }
     },
+    "Gateway (host, porta e realm) e o cliente VPN.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gateway (Host, Port und Realm) und den VPN-Client."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gateway (host, port and realm) and the VPN client."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gateway (host, puerto y realm) y el cliente VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passerelle (hôte, port et realm) et le client VPN."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे (होस्ट, पोर्ट और realm) और VPN क्लाइंट।"
+          }
+        }
+      }
+    },
     "Gateway (host, porta e realm).": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -17323,6 +17705,7 @@
       }
     },
     "Gateway FortiGate, com usuário e senha, SAML ou certificado. Pede o gateway.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -17356,7 +17739,42 @@
         }
       }
     },
+    "Gateway FortiGate, o mesmo usado pelo FortiClient. Conecta pelo OpenConnect ou pelo openfortivpn.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FortiGate-Gateway, dasselbe wie bei FortiClient. Verbindet über OpenConnect oder openfortivpn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FortiGate gateway, the same one FortiClient uses. Connects with OpenConnect or openfortivpn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gateway FortiGate, el mismo que usa FortiClient. Conecta con OpenConnect u openfortivpn."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passerelle FortiGate, la même que celle de FortiClient. Se connecte avec OpenConnect ou openfortivpn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FortiGate गेटवे, वही जो FortiClient उपयोग करता है। OpenConnect या openfortivpn से जुड़ता है।"
+          }
+        }
+      }
+    },
     "Gateway FortiGate, o mesmo usado pelo FortiClient. Conecta pelo openfortivpn.": {
+      "extractionState": "stale",
       "localizations": {
         "de": {
           "stringUnit": {
@@ -17386,6 +17804,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "FortiGate गेटवे, वही जो FortiClient उपयोग करता है। openfortivpn से कनेक्ट होता है।"
+          }
+        }
+      }
+    },
+    "Gateway FortiGate, pelo OpenConnect ou pelo openfortivpn, com usuário e senha, SAML ou certificado. Pede o gateway.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FortiGate-Gateway, über OpenConnect oder openfortivpn, mit Benutzername und Passwort, SAML oder Zertifikat. Fragt nach dem Gateway."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FortiGate gateway, with OpenConnect or openfortivpn, using user name and password, SAML or certificate. Asks for the gateway."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gateway FortiGate, con OpenConnect u openfortivpn, con usuario y contraseña, SAML o certificado. Pide el gateway."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passerelle FortiGate, avec OpenConnect ou openfortivpn, par identifiant et mot de passe, SAML ou certificat. Demande la passerelle."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "FortiGate गेटवे, OpenConnect या openfortivpn से, उपयोगकर्ता नाम और पासवर्ड, SAML या प्रमाणपत्र के साथ। गेटवे पूछता है।"
           }
         }
       }
@@ -17556,6 +18008,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "प्रबंधित करें…"
+          }
+        }
+      }
+    },
+    "GlobalProtect e Fortinet": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GlobalProtect und Fortinet"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GlobalProtect and Fortinet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GlobalProtect y Fortinet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GlobalProtect et Fortinet"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GlobalProtect और Fortinet"
           }
         }
       }
@@ -21312,6 +21798,40 @@
         }
       }
     },
+    "Login SAML recebido pelo TunnelMac. Pode fechar esta aba.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML-Anmeldung von TunnelMac empfangen. Du kannst diesen Tab schließen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML login received by TunnelMac. You can close this tab."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TunnelMac recibió el inicio de sesión SAML. Puedes cerrar esta pestaña."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion SAML reçue par TunnelMac. Vous pouvez fermer cet onglet."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TunnelMac को SAML लॉगिन मिल गया। आप यह टैब बंद कर सकते हैं।"
+          }
+        }
+      }
+    },
     "Logs": {
       "localizations": {
         "de": {
@@ -22230,6 +22750,40 @@
         }
       }
     },
+    "Navegador aberto. Conclua o login; aguardando o retorno local na porta %@.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browser geöffnet. Schließe die Anmeldung ab; warte auf die lokale Antwort auf Port %@."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Browser opened. Finish signing in; waiting for the local response on port %@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navegador abierto. Completa el inicio de sesión; esperando la respuesta local en el puerto %@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Navigateur ouvert. Terminez l’authentification ; en attente du retour local sur le port %@."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ब्राउज़र खुला है। साइन-इन पूरा करें; पोर्ट %@ पर लोकल उत्तर की प्रतीक्षा है।"
+          }
+        }
+      }
+    },
     "Navegador aberto. Conclua o login; aguardando o retorno local na porta 8020.": {
       "localizations": {
         "de": {
@@ -22362,6 +22916,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "कोई फ़ाइल नहीं चुनी गई।"
+          }
+        }
+      }
+    },
+    "Nenhum cliente Fortinet está pronto. Em Configurações › Serviço privilegiado, aprove o OpenConnect (padrão das novas conexões) ou o openfortivpn.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Fortinet-Client ist bereit. Genehmige unter Einstellungen › Privilegierter Dienst OpenConnect (Standard für neue Verbindungen) oder openfortivpn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Fortinet client is ready. In Settings › Privileged service, approve OpenConnect (the default for new connections) or openfortivpn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ningún cliente Fortinet está listo. En Ajustes › Servicio privilegiado, aprueba OpenConnect (predeterminado en conexiones nuevas) u openfortivpn."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun client Fortinet n’est prêt. Dans Réglages › Service privilégié, approuvez OpenConnect (par défaut pour les nouvelles connexions) ou openfortivpn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कोई Fortinet क्लाइंट तैयार नहीं है। सेटिंग्स › विशेषाधिकार सेवा में OpenConnect (नए कनेक्शनों का डिफ़ॉल्ट) या openfortivpn स्वीकृत करें।"
           }
         }
       }
@@ -23358,6 +23946,40 @@
         }
       }
     },
+    "Não foi possível abrir a porta local do retorno SAML.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der lokale Port für die SAML-Rückmeldung konnte nicht geöffnet werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not open the local port for the SAML return."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo abrir el puerto local del retorno SAML."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’ouvrir le port local du retour SAML."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML वापसी का लोकल पोर्ट नहीं खोला जा सका।"
+          }
+        }
+      }
+    },
     "Não foi possível abrir o .zip (está corrompido?).": {
       "localizations": {
         "de": {
@@ -23800,6 +24422,40 @@
         }
       }
     },
+    "Não foi possível concluir o login SAML com o gateway (%@).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die SAML-Anmeldung beim Gateway konnte nicht abgeschlossen werden (%@)."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not finish the SAML login with the gateway (%@)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo completar el inicio de sesión SAML con el gateway (%@)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de terminer la connexion SAML avec la passerelle (%@)."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे के साथ SAML लॉगिन पूरा नहीं हो सका (%@)।"
+          }
+        }
+      }
+    },
     "Não foi possível conectar ao gateway: %@": {
       "localizations": {
         "de": {
@@ -23830,6 +24486,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "गेटवे से कनेक्ट नहीं हो सका: %@"
+          }
+        }
+      }
+    },
+    "Não foi possível conferir o certificado do gateway (%@); nada foi enviado ao gateway.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway-Zertifikat konnte nicht geprüft werden (%@); nichts wurde an das Gateway gesendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not check the gateway certificate (%@); nothing was sent to the gateway."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo comprobar el certificado del gateway (%@); no se envió nada al gateway."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de vérifier le certificat de la passerelle (%@) ; rien n’a été envoyé à la passerelle."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे का प्रमाणपत्र नहीं जाँचा जा सका (%@); गेटवे को कुछ नहीं भेजा गया।"
           }
         }
       }
@@ -25438,6 +26128,108 @@
         }
       }
     },
+    "O OpenConnect %@ aprovado não lista o protocolo Fortinet. Atualize com brew upgrade openconnect e aprove de novo em Serviço privilegiado, ou escolha o openfortivpn nesta conexão.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das genehmigte OpenConnect %@ führt das Fortinet-Protokoll nicht auf. Aktualisiere es mit brew upgrade openconnect und genehmige es erneut unter Privilegierter Dienst, oder wähle openfortivpn für diese Verbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The approved OpenConnect %@ does not list the Fortinet protocol. Update it with brew upgrade openconnect and approve it again in Privileged service, or choose openfortivpn for this connection."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El OpenConnect %@ aprobado no incluye el protocolo Fortinet. Actualízalo con brew upgrade openconnect y apruébalo de nuevo en Servicio privilegiado, o elige openfortivpn para esta conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’OpenConnect %@ approuvé ne liste pas le protocole Fortinet. Mettez-le à jour avec brew upgrade openconnect et approuvez-le de nouveau dans Service privilégié, ou choisissez openfortivpn pour cette connexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्वीकृत OpenConnect %@ में Fortinet प्रोटोकॉल सूचीबद्ध नहीं है। brew upgrade openconnect से अपडेट करें और विशेषाधिकार सेवा में फिर से स्वीकृत करें, या इस कनेक्शन के लिए openfortivpn चुनें।"
+          }
+        }
+      }
+    },
+    "O OpenConnect aprovado não lista o protocolo fortinet. Atualize-o e aprove de novo, ou escolha o openfortivpn nesta conexão.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das genehmigte OpenConnect führt das Protokoll fortinet nicht auf. Aktualisiere und genehmige es erneut, oder wähle openfortivpn für diese Verbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The approved OpenConnect does not list the fortinet protocol. Update and approve it again, or choose openfortivpn for this connection."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El OpenConnect aprobado no incluye el protocolo fortinet. Actualízalo y apruébalo de nuevo, o elige openfortivpn para esta conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’OpenConnect approuvé ne liste pas le protocole fortinet. Mettez-le à jour et approuvez-le de nouveau, ou choisissez openfortivpn pour cette connexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "स्वीकृत OpenConnect में fortinet प्रोटोकॉल सूचीबद्ध नहीं है। इसे अपडेट करके फिर से स्वीकृत करें, या इस कनेक्शन के लिए openfortivpn चुनें।"
+          }
+        }
+      }
+    },
+    "O OpenConnect não conseguiu usar o certificado do cliente neste Mac (arquivo, chave ou senha da chave); o login nem chegou ao gateway, que não recusou a senha. Conecte de novo; se repetir, escolha o certificado de novo no editor ou use o openfortivpn.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect konnte das Client-Zertifikat auf diesem Mac nicht verwenden (Datei, Schlüssel oder Schlüsselpasswort); die Anmeldung erreichte das Gateway nicht, es hat das Passwort nicht abgelehnt. Verbinde erneut; passiert es wieder, wähle das Zertifikat im Editor erneut oder nutze openfortivpn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect could not use the client certificate on this Mac (file, key or key passphrase); the login never reached the gateway, which did not refuse the password. Connect again; if it happens again, choose the certificate again in the editor or use openfortivpn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect no pudo usar el certificado de cliente en este Mac (archivo, clave o contraseña de la clave); el inicio de sesión no llegó al gateway, que no rechazó la contraseña. Conecta de nuevo; si se repite, vuelve a elegir el certificado en el editor o usa openfortivpn."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect n'a pas pu utiliser le certificat client sur ce Mac (fichier, clé ou phrase secrète de la clé) ; la connexion n'a pas atteint la passerelle, qui n'a pas refusé le mot de passe. Reconnectez-vous ; si cela se reproduit, choisissez à nouveau le certificat dans l'éditeur ou utilisez openfortivpn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect इस Mac पर क्लाइंट प्रमाणपत्र का उपयोग नहीं कर सका (फ़ाइल, कुंजी या कुंजी का पासवर्ड); लॉगिन गेटवे तक पहुँचा ही नहीं, और उसने पासवर्ड अस्वीकार नहीं किया। फिर से कनेक्ट करें; दोबारा हो तो एडिटर में प्रमाणपत्र फिर से चुनें या openfortivpn का उपयोग करें।"
+          }
+        }
+      }
+    },
     "O OpenVPN 2.7 não aceita %@; %@ é o equivalente e precisa ser igual ao do servidor.": {
       "localizations": {
         "de": {
@@ -26504,6 +27296,81 @@
         }
       }
     },
+    "O certificado do cliente ainda não funciona com o OpenConnect no TunnelMac. Use o openfortivpn ou remova o certificado.": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Client-Zertifikat funktioniert in TunnelMac noch nicht mit OpenConnect. Verwende openfortivpn oder entferne das Zertifikat."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The client certificate does not work with OpenConnect in TunnelMac yet. Use openfortivpn or remove the certificate."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El certificado de cliente aún no funciona con OpenConnect en TunnelMac. Usa openfortivpn o quita el certificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat client ne fonctionne pas encore avec OpenConnect dans TunnelMac. Utilisez openfortivpn ou retirez le certificat."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "क्लाइंट प्रमाणपत्र अभी TunnelMac में OpenConnect के साथ काम नहीं करता। openfortivpn उपयोग करें या प्रमाणपत्र हटाएँ।"
+          }
+        }
+      }
+    },
+    "O certificado do gateway (SHA-256 …%@) não é o confiado neste perfil (…%@). Nada foi enviado ao gateway; confira com o administrador da VPN antes de confiar no novo certificado.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway-Zertifikat (SHA-256 …%@) ist nicht das in dieser Verbindung vertraute (…%@). Nichts wurde an das Gateway gesendet; frage den VPN-Administrator, bevor du dem neuen Zertifikat vertraust."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway certificate (SHA-256 …%@) is not the one trusted in this connection (…%@). Nothing was sent to the gateway; check with the VPN administrator before trusting the new certificate."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El certificado del gateway (SHA-256 …%@) no es el de confianza de esta conexión (…%@). No se envió nada al gateway; consúltalo con el administrador de la VPN antes de confiar en el nuevo certificado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le certificat de la passerelle (SHA-256 …%@) n’est pas celui approuvé pour cette connexion (…%@). Rien n’a été envoyé à la passerelle ; vérifiez auprès de l’administrateur du VPN avant de faire confiance au nouveau certificat."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे का प्रमाणपत्र (SHA-256 …%@) इस कनेक्शन में भरोसेमंद प्रमाणपत्र (…%@) नहीं है। गेटवे को कुछ नहीं भेजा गया; नए प्रमाणपत्र पर भरोसा करने से पहले VPN व्यवस्थापक से पुष्टि करें।"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "new",
+            "value": "O certificado do gateway (SHA-256 …%1$@) não é o confiado neste perfil (…%2$@). Nada foi enviado ao gateway; confira com o administrador da VPN antes de confiar no novo certificado."
+          }
+        }
+      }
+    },
     "O certificado do gateway não foi validado pelo macOS. Confira o servidor ou informe o SHA-256 confiável.": {
       "localizations": {
         "de": {
@@ -26844,6 +27711,142 @@
         }
       }
     },
+    "O gateway apresentou outro certificado ao concluir o login SAML; nada foi enviado ao OpenConnect. Confira com o administrador da VPN.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway hat beim Abschluss der SAML-Anmeldung ein anderes Zertifikat vorgelegt; nichts wurde an OpenConnect gesendet. Kläre das mit dem VPN-Administrator."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway presented another certificate while finishing the SAML login; nothing was sent to OpenConnect. Check with the VPN administrator."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway presentó otro certificado al completar el inicio de sesión SAML; no se envió nada a OpenConnect. Consúltalo con el administrador de la VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle a présenté un autre certificat en terminant la connexion SAML ; rien n’a été envoyé à OpenConnect. Vérifiez auprès de l’administrateur du VPN."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML लॉगिन पूरा करते समय गेटवे ने दूसरा प्रमाणपत्र दिखाया; OpenConnect को कुछ नहीं भेजा गया। VPN व्यवस्थापक से जाँच करें।"
+          }
+        }
+      }
+    },
+    "O gateway devolveu ao navegador um retorno SAML em formato inesperado. Conecte de novo; se repetir, use o openfortivpn nesta conexão.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway hat dem Browser eine SAML-Rückmeldung in unerwartetem Format geschickt. Verbinde dich erneut; tritt es wieder auf, verwende openfortivpn für diese Verbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway sent the browser a SAML return in an unexpected format. Connect again; if it happens again, use openfortivpn for this connection."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway devolvió al navegador un retorno SAML en un formato inesperado. Conéctate de nuevo; si se repite, usa openfortivpn en esta conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle a renvoyé au navigateur un retour SAML dans un format inattendu. Reconnectez-vous ; si cela se répète, utilisez openfortivpn pour cette connexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे ने ब्राउज़र को अप्रत्याशित फ़ॉर्मैट में SAML वापसी भेजी। फिर से कनेक्ट करें; दोबारा हो तो इस कनेक्शन में openfortivpn उपयोग करें।"
+          }
+        }
+      }
+    },
+    "O gateway encerrou a conexão TLS logo depois de receber o certificado do cliente. Ele pode não aceitar esse certificado; isso não indica senha errada. Confira com o administrador da VPN qual certificado o gateway espera.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway hat die TLS-Verbindung direkt nach dem Empfang des Client-Zertifikats beendet. Möglicherweise akzeptiert es dieses Zertifikat nicht; das bedeutet kein falsches Passwort. Frage beim VPN-Administrator nach, welches Zertifikat das Gateway erwartet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway closed the TLS connection right after receiving the client certificate. It may not accept that certificate; this does not mean the password is wrong. Check with the VPN administrator which certificate the gateway expects."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway cerró la conexión TLS justo después de recibir el certificado de cliente. Puede que no acepte ese certificado; esto no indica una contraseña incorrecta. Consulta con el administrador de la VPN qué certificado espera el gateway."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle a fermé la connexion TLS juste après avoir reçu le certificat client. Elle n'accepte peut-être pas ce certificat ; cela n'indique pas un mot de passe erroné. Vérifiez auprès de l'administrateur du VPN quel certificat la passerelle attend."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "क्लाइंट प्रमाणपत्र मिलने के तुरंत बाद गेटवे ने TLS कनेक्शन बंद कर दिया। हो सकता है वह यह प्रमाणपत्र स्वीकार न करे; इसका अर्थ गलत पासवर्ड नहीं है। VPN व्यवस्थापक से पूछें कि गेटवे कौन-सा प्रमाणपत्र चाहता है।"
+          }
+        }
+      }
+    },
+    "O gateway envia sinais de atividade (heartbeat) que o OpenConnect não reconhece; são inofensivos e foram omitidos do log.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway sendet Aktivitätssignale (Heartbeat), die OpenConnect nicht erkennt; sie sind harmlos und wurden im Log ausgelassen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway sends activity signals (heartbeat) that OpenConnect does not recognize; they are harmless and were left out of the log."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway envía señales de actividad (heartbeat) que OpenConnect no reconoce; son inofensivas y se omitieron del registro."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle envoie des signaux d’activité (heartbeat) qu’OpenConnect ne reconnaît pas ; ils sont sans danger et ont été omis du journal."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे गतिविधि संकेत (heartbeat) भेजता है जिन्हें OpenConnect नहीं पहचानता; ये हानिरहित हैं और लॉग से हटा दिए गए हैं।"
+          }
+        }
+      }
+    },
     "O gateway indicou um login SAML fora de HTTPS.": {
       "localizations": {
         "de": {
@@ -26946,6 +27949,40 @@
         }
       }
     },
+    "O gateway não aceitou o retorno do login SAML (HTTP %@). Conecte de novo para abrir outro login.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway hat die SAML-Rückmeldung nicht akzeptiert (HTTP %@). Verbinde dich erneut, um eine neue Anmeldung zu starten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway did not accept the SAML login return (HTTP %@). Connect again to start another login."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway no aceptó el retorno del inicio de sesión SAML (HTTP %@). Conéctate de nuevo para abrir otro inicio de sesión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle n’a pas accepté le retour de la connexion SAML (HTTP %@). Reconnectez-vous pour lancer une autre connexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे ने SAML लॉगिन की वापसी स्वीकार नहीं की (HTTP %@)। दूसरा लॉगिन शुरू करने के लिए फिर से कनेक्ट करें।"
+          }
+        }
+      }
+    },
     "O gateway não anunciou login pelo navegador padrão; o retorno pode não chegar ao TunnelMac.": {
       "localizations": {
         "de": {
@@ -27010,6 +28047,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "गेटवे ने विश्वसनीय प्राधिकरण के साथ इस पते के लिए मान्य प्रमाणपत्र नहीं दिया।"
+          }
+        }
+      }
+    },
+    "O gateway não devolveu a sessão depois do login SAML. Conecte de novo; se repetir, use o openfortivpn nesta conexão.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway hat nach der SAML-Anmeldung keine Sitzung zurückgegeben. Verbinde dich erneut; tritt es wieder auf, verwende openfortivpn für diese Verbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway did not return the session after the SAML login. Connect again; if it happens again, use openfortivpn for this connection."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway no devolvió la sesión después del inicio de sesión SAML. Conéctate de nuevo; si se repite, usa openfortivpn en esta conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle n’a pas renvoyé la session après la connexion SAML. Reconnectez-vous ; si cela se répète, utilisez openfortivpn pour cette connexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML लॉगिन के बाद गेटवे ने सत्र नहीं लौटाया। फिर से कनेक्ट करें; दोबारा हो तो इस कनेक्शन में openfortivpn उपयोग करें।"
           }
         }
       }
@@ -27116,6 +28187,75 @@
         }
       }
     },
+    "O gateway pediu outra informação de login: a senha foi recusada ou ele exige um segundo fator (código ou token), que o TunnelMac ainda não envia pelo OpenConnect. Confira a senha; para MFA, use SAML com o openfortivpn nesta conexão.": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway verlangte weitere Anmeldedaten: Das Passwort wurde abgelehnt oder es verlangt einen zweiten Faktor (Code oder Token), den TunnelMac über OpenConnect noch nicht sendet. Prüfe das Passwort; für MFA verwende SAML mit openfortivpn für diese Verbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway asked for more login information: the password was refused or it requires a second factor (code or token), which TunnelMac does not send through OpenConnect yet. Check the password; for MFA, use SAML with openfortivpn for this connection."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway pidió más datos de inicio de sesión: la contraseña fue rechazada o exige un segundo factor (código o token), que TunnelMac aún no envía con OpenConnect. Revisa la contraseña; para MFA, usa SAML con openfortivpn en esta conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle a demandé d’autres informations de connexion : le mot de passe a été refusé ou elle exige un second facteur (code ou jeton), que TunnelMac n’envoie pas encore via OpenConnect. Vérifiez le mot de passe ; pour la MFA, utilisez SAML avec openfortivpn pour cette connexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे ने और लॉगिन जानकारी माँगी: पासवर्ड अस्वीकार हुआ या उसे दूसरा फ़ैक्टर (कोड या टोकन) चाहिए, जिसे TunnelMac अभी OpenConnect से नहीं भेजता। पासवर्ड जाँचें; MFA के लिए इस कनेक्शन में openfortivpn के साथ SAML उपयोग करें।"
+          }
+        }
+      }
+    },
+    "O gateway pediu outra informação de login: a senha foi recusada ou ele exige um segundo fator (código ou token), que o TunnelMac não envia com usuário e senha. Confira a senha; se o gateway usa MFA pelo navegador, escolha SAML nesta conexão.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway verlangte weitere Anmeldedaten: Das Passwort wurde abgelehnt oder es verlangt einen zweiten Faktor (Code oder Token), den TunnelMac mit Benutzername und Passwort nicht sendet. Prüfe das Passwort; nutzt das Gateway MFA im Browser, wähle SAML für diese Verbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway asked for more login information: the password was refused or it requires a second factor (code or token), which TunnelMac does not send with a user name and password. Check the password; if the gateway uses MFA in the browser, choose SAML for this connection."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway pidió más datos de inicio de sesión: la contraseña fue rechazada o exige un segundo factor (código o token), que TunnelMac no envía con usuario y contraseña. Revisa la contraseña; si el gateway usa MFA en el navegador, elige SAML en esta conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle a demandé d’autres informations de connexion : le mot de passe a été refusé ou elle exige un second facteur (code ou jeton), que TunnelMac n’envoie pas avec l’identifiant et le mot de passe. Vérifiez le mot de passe ; si la passerelle utilise la MFA dans le navigateur, choisissez SAML pour cette connexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे ने और लॉगिन जानकारी माँगी: पासवर्ड अस्वीकार हुआ या उसे दूसरा फ़ैक्टर (कोड या टोकन) चाहिए, जिसे TunnelMac उपयोगकर्ता नाम और पासवर्ड के साथ नहीं भेजता। पासवर्ड जाँचें; अगर गेटवे ब्राउज़र में MFA उपयोग करता है, तो इस कनेक्शन के लिए SAML चुनें।"
+          }
+        }
+      }
+    },
     "O gateway pediu um relatório HIP, que o TunnelMac não envia; alguns recursos da rede podem ficar limitados.": {
       "localizations": {
         "de": {
@@ -27180,6 +28320,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "गेटवे ने सहेजा गया SAML सत्र अस्वीकार किया (समाप्त या बंद)। उसे हटा दिया गया; ब्राउज़र में SAML साइन-इन शुरू हो रहा है।"
+          }
+        }
+      }
+    },
+    "O gateway recusou a sessão do login SAML (expirada ou encerrada). Conecte de novo para abrir um novo login no navegador.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gateway hat die SAML-Sitzung abgelehnt (abgelaufen oder beendet). Verbinde dich erneut, um eine neue Anmeldung im Browser zu starten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The gateway refused the SAML login session (expired or closed). Connect again to start a new login in the browser."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El gateway rechazó la sesión del inicio de sesión SAML (caducada o cerrada). Conéctate de nuevo para abrir un nuevo inicio de sesión en el navegador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La passerelle a refusé la session SAML (expirée ou fermée). Reconnectez-vous pour lancer une nouvelle connexion dans le navigateur."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "गेटवे ने SAML लॉगिन सत्र अस्वीकार कर दिया (समाप्त या बंद)। ब्राउज़र में नया लॉगिन शुरू करने के लिए फिर से कनेक्ट करें।"
           }
         }
       }
@@ -27316,6 +28490,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "लॉगिन प्रकार का पहचानकर्ता (vpn, vpn_Username_Password…)। सर्वर दर्ज करते ही ऐप गेटवे से पूछकर उपलब्ध प्रकार दिखाता है।"
+          }
+        }
+      }
+    },
+    "O login SAML pelo navegador ainda não funciona com o OpenConnect no TunnelMac. Use o openfortivpn para esta conexão.": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die SAML-Anmeldung im Browser funktioniert in TunnelMac noch nicht mit OpenConnect. Verwende openfortivpn für diese Verbindung."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML login in the browser does not work with OpenConnect in TunnelMac yet. Use openfortivpn for this connection."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El inicio de sesión SAML en el navegador aún no funciona con OpenConnect en TunnelMac. Usa openfortivpn para esta conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La connexion SAML dans le navigateur ne fonctionne pas encore avec OpenConnect dans TunnelMac. Utilisez openfortivpn pour cette connexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ब्राउज़र में SAML लॉगिन अभी TunnelMac में OpenConnect के साथ काम नहीं करता। इस कनेक्शन के लिए openfortivpn उपयोग करें।"
           }
         }
       }
@@ -27589,6 +28798,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS ने लॉगिन की वापसी (globalprotectcallback:) TunnelMac को नहीं दी; कोई दूसरा ऐप, जैसे आधिकारिक GlobalProtect, अब भी इसे रखता है। फिर से कोशिश करें; अगर ऐसा बना रहे, तो उस ऐप को बंद करें।"
+          }
+        }
+      }
+    },
+    "O macOS não reconhece a cadeia do certificado do gateway. Nada foi enviado ao gateway; confira o SHA-256 …%@ com o administrador da VPN antes de confiar nele.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS erkennt die Zertifikatskette des Gateways nicht. Nichts wurde an das Gateway gesendet; prüfe SHA-256 …%@ mit dem VPN-Administrator, bevor du ihm vertraust."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS does not recognize the gateway's certificate chain. Nothing was sent to the gateway; check SHA-256 …%@ with the VPN administrator before trusting it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no reconoce la cadena del certificado del gateway. No se envió nada al gateway; comprueba el SHA-256 …%@ con el administrador de la VPN antes de confiar en él."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS ne reconnaît pas la chaîne du certificat de la passerelle. Rien n’a été envoyé à la passerelle ; vérifiez le SHA-256 …%@ auprès de l’administrateur du VPN avant de lui faire confiance."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS गेटवे की प्रमाणपत्र शृंखला नहीं पहचानता। गेटवे को कुछ नहीं भेजा गया; भरोसा करने से पहले SHA-256 …%@ VPN व्यवस्थापक से जाँचें।"
           }
         }
       }
@@ -28585,6 +29828,40 @@
         }
       }
     },
+    "O retorno do login SAML veio em formato inesperado. Volte ao TunnelMac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die SAML-Rückmeldung kam in unerwartetem Format. Kehre zu TunnelMac zurück."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The SAML login return came in an unexpected format. Go back to TunnelMac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El retorno del inicio de sesión SAML llegó en un formato inesperado. Vuelve a TunnelMac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le retour de la connexion SAML est arrivé dans un format inattendu. Revenez à TunnelMac."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SAML लॉगिन की वापसी अप्रत्याशित फ़ॉर्मैट में आई। TunnelMac पर वापस जाएँ।"
+          }
+        }
+      }
+    },
     "O runtime OpenVPN não possui dns-updown protegido; reinstale o cliente e aprove novamente para garantir o DNS da VPN.": {
       "localizations": {
         "de": {
@@ -29413,6 +30690,40 @@
         }
       }
     },
+    "OpenConnect ou openfortivpn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect oder openfortivpn"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect or openfortivpn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect u openfortivpn"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect ou openfortivpn"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenConnect या openfortivpn"
+          }
+        }
+      }
+    },
     "Operação pendente de recuperação; os dados foram preservados. Reinicie o app para repetir: %@": {
       "localizations": {
         "de": {
@@ -29749,6 +31060,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "एक और GlobalProtect लॉगिन ब्राउज़र की प्रतीक्षा कर रहा है।"
+          }
+        }
+      }
+    },
+    "Outro login SAML está aguardando o navegador.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine andere SAML-Anmeldung wartet auf den Browser."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another SAML login is waiting for the browser."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otro inicio de sesión SAML está esperando al navegador."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une autre connexion SAML attend le navigateur."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक और SAML लॉगिन ब्राउज़र की प्रतीक्षा कर रहा है।"
           }
         }
       }
@@ -32471,6 +33816,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "अमान्य GlobalProtect वापसी।"
+          }
+        }
+      }
+    },
+    "Retorno do login recebido; concluindo a sessão com o gateway.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelde-Rückmeldung empfangen; Sitzung wird beim Gateway abgeschlossen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login return received; finishing the session with the gateway."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retorno del inicio de sesión recibido; completando la sesión con el gateway."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retour de connexion reçu ; finalisation de la session avec la passerelle."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लॉगिन की वापसी मिली; गेटवे के साथ सत्र पूरा किया जा रहा है।"
           }
         }
       }
@@ -37114,6 +38493,40 @@
         }
       }
     },
+    "Usar o %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ verwenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ उपयोग करें"
+          }
+        }
+      }
+    },
     "Usar uma combinação": {
       "localizations": {
         "de": {
@@ -37522,6 +38935,40 @@
         }
       }
     },
+    "Usuário e senha ou SAML no navegador, com certificado do cliente se o gateway pedir. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzername und Passwort oder SAML im Browser, mit Client-Zertifikat, wenn das Gateway eines verlangt. Routen und DNS über das Netzwerkskript von TunnelMac; die vom Gateway gemeldeten Domains nutzen das DNS des VPN."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User name and password or SAML in the browser, with a client certificate if the gateway asks for one. Routes and DNS by TunnelMac's network script; the domains the gateway announces use the VPN's DNS."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuario y contraseña o SAML en el navegador, con certificado de cliente si el gateway lo pide. Rutas y DNS con el script de red de TunnelMac; los dominios que anuncia el gateway usan el DNS de la VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifiant et mot de passe ou SAML dans le navigateur, avec un certificat client si la passerelle en demande un. Routes et DNS par le script réseau de TunnelMac ; les domaines annoncés par la passerelle utilisent le DNS du VPN."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उपयोगकर्ता नाम और पासवर्ड या ब्राउज़र में SAML, और गेटवे माँगे तो क्लाइंट प्रमाणपत्र। रूट और DNS TunnelMac की नेटवर्क स्क्रिप्ट से; गेटवे द्वारा घोषित डोमेन VPN का DNS उपयोग करते हैं।"
+          }
+        }
+      }
+    },
     "Usuário e senha, SAML no navegador e certificado do cliente.": {
       "localizations": {
         "de": {
@@ -37552,6 +38999,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "उपयोगकर्ता नाम और पासवर्ड, ब्राउज़र में SAML और क्लाइंट प्रमाणपत्र।"
+          }
+        }
+      }
+    },
+    "Usuário e senha, com certificado do cliente se o gateway pedir. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN.": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzername und Passwort, mit Client-Zertifikat, wenn das Gateway eines verlangt. Routen und DNS über das Netzwerkskript von TunnelMac; die vom Gateway gemeldeten Domains nutzen das DNS des VPN."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User name and password, with a client certificate if the gateway asks for one. Routes and DNS by TunnelMac's network script; the domains the gateway announces use the VPN's DNS."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuario y contraseña, con certificado de cliente si el gateway lo pide. Rutas y DNS con el script de red de TunnelMac; los dominios que anuncia el gateway usan el DNS de la VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifiant et mot de passe, avec un certificat client si la passerelle en demande un. Routes et DNS par le script réseau de TunnelMac ; les domaines annoncés par la passerelle utilisent le DNS du VPN."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उपयोगकर्ता नाम और पासवर्ड, और गेटवे माँगे तो क्लाइंट प्रमाणपत्र। रूट और DNS TunnelMac की नेटवर्क स्क्रिप्ट से; गेटवे द्वारा घोषित डोमेन VPN का DNS उपयोग करते हैं।"
+          }
+        }
+      }
+    },
+    "Usuário e senha. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN.": {
+      "extractionState": "stale",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzername und Passwort. Routen und DNS über das Netzwerkskript von TunnelMac; die vom Gateway gemeldeten Domains nutzen das DNS des VPN."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User name and password. Routes and DNS by TunnelMac's network script; the domains the gateway announces use the VPN's DNS."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuario y contraseña. Rutas y DNS con el script de red de TunnelMac; los dominios que anuncia el gateway usan el DNS de la VPN."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifiant et mot de passe. Routes et DNS par le script réseau de TunnelMac ; les domaines annoncés par la passerelle utilisent le DNS du VPN."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उपयोगकर्ता नाम और पासवर्ड। रूट और DNS TunnelMac की नेटवर्क स्क्रिप्ट से; गेटवे द्वारा घोषित डोमेन VPN का DNS उपयोग करते हैं।"
+          }
+        }
+      }
+    },
+    "Usuário e senha; SAML e certificado só pelo openfortivpn.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzer und Passwort; SAML und Zertifikat nur über openfortivpn."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User name and password; SAML and certificate only with openfortivpn."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usuario y contraseña; SAML y certificado solo con openfortivpn."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identifiant et mot de passe ; SAML et certificat seulement avec openfortivpn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उपयोगकर्ता नाम और पासवर्ड; SAML और प्रमाणपत्र केवल openfortivpn से।"
           }
         }
       }
@@ -38480,6 +40031,40 @@
         }
       }
     },
+    "[!] DNS da VPN para %@ não registrado: o servidor não é alcançado pelo túnel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] VPN-DNS für %@ nicht eingetragen: Der Server ist über den Tunnel nicht erreichbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] VPN DNS for %@ not registered: the server is not reached through the tunnel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] DNS de la VPN para %@ no registrado: el servidor no se alcanza por el túnel."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] DNS du VPN pour %@ non enregistré : le serveur n’est pas joignable par le tunnel."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] %@ के लिए VPN DNS दर्ज नहीं हुआ: सर्वर सुरंग से नहीं पहुँचता।"
+          }
+        }
+      }
+    },
     "[!] Falha ao atualizar o registro de recuperação: %@": {
       "localizations": {
         "de": {
@@ -38544,6 +40129,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "[!] %lld s बाद भी सर्वर से कोई handshake नहीं। एंडपॉइंट जाँचें और देखें कि सर्वर इस प्रोफ़ाइल की सार्वजनिक कुंजी जानता है या नहीं।"
+          }
+        }
+      }
+    },
+    "[!] Não foi possível dar prioridade ao DNS do split DNS para %@; o DNS geral do túnel também responde por esses domínios.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Das Split-DNS für %@ konnte nicht vorrangig gesetzt werden; das allgemeine DNS des Tunnels antwortet ebenfalls für diese Domains."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Could not give priority to the split-DNS server for %@; the tunnel's general DNS also answers for those domains."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] No se pudo dar prioridad al DNS del split DNS para %@; el DNS general del túnel también responde por esos dominios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Impossible de donner la priorité au DNS du split DNS pour %@ ; le DNS général du tunnel répond aussi pour ces domaines."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] %@ के लिए split DNS वाले DNS को प्राथमिकता नहीं दी जा सकी; टनल का सामान्य DNS भी इन डोमेन के लिए जवाब देता है।"
           }
         }
       }
@@ -38646,6 +40265,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "[!] VPN से पहले का DNS पुनर्स्थापित नहीं हो सका; सेवा फिर से प्रयास करेगी।"
+          }
+        }
+      }
+    },
+    "[!] O gateway não anunciou domínios de DNS; o DNS padrão do Mac foi mantido e nomes internos só resolvem pelo IP.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Das Gateway hat keine DNS-Domains gemeldet; das Standard-DNS des Mac bleibt, interne Namen funktionieren nur per IP."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] The gateway announced no DNS domains; the Mac's default DNS was kept and internal names only work by IP."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] El gateway no anunció dominios DNS; se mantuvo el DNS predeterminado del Mac y los nombres internos solo funcionan por IP."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] La passerelle n’a annoncé aucun domaine DNS ; le DNS par défaut du Mac est conservé et les noms internes ne marchent que par IP."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] गेटवे ने कोई DNS डोमेन घोषित नहीं किया; Mac का डिफ़ॉल्ट DNS रखा गया और आंतरिक नाम केवल IP से काम करते हैं।"
           }
         }
       }
@@ -39661,6 +41314,74 @@
         }
       }
     },
+    "[i] %@ usa o DNS indicado no split DNS do gateway; o DNS geral do túnel fica para os demais domínios.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ verwendet das im Split-DNS des Gateways angegebene DNS; das allgemeine DNS des Tunnels bleibt für die übrigen Domains."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ uses the DNS given in the gateway's split DNS; the tunnel's general DNS stays for the other domains."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ usa el DNS indicado en el split DNS del gateway; el DNS general del túnel queda para los demás dominios."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ utilise le DNS indiqué dans le split DNS de la passerelle ; le DNS général du tunnel reste pour les autres domaines."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %@ गेटवे के split DNS में बताए गए DNS का उपयोग करता है; टनल का सामान्य DNS बाकी डोमेन के लिए रहता है।"
+          }
+        }
+      }
+    },
+    "[i] %lld informação(ões) de split DNS do gateway ignorada(s) por formato inesperado ou sem domínio.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %lld Split-DNS-Angabe(n) des Gateways ignoriert: unerwartetes Format oder keine Domain."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %lld split DNS item(s) from the gateway ignored: unexpected format or no domain."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %lld dato(s) de split DNS del gateway ignorado(s): formato inesperado o sin dominio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] %lld information(s) de split DNS de la passerelle ignorée(s) : format inattendu ou sans domaine."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] गेटवे की %lld split DNS जानकारी अनदेखी की गई: अप्रत्याशित प्रारूप या कोई डोमेन नहीं।"
+          }
+        }
+      }
+    },
     "[i] O DNS foi alterado nos Ajustes do Sistema durante a VPN; a nova configuração foi mantida.": {
       "localizations": {
         "de": {
@@ -39691,6 +41412,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "[i] VPN के दौरान सिस्टम सेटिंग्स में DNS बदला गया; नई सेटिंग बनाए रखी गई।"
+          }
+        }
+      }
+    },
+    "[i] O gateway não indicou servidor para parte do split DNS; esses domínios usam o DNS do túnel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] Das Gateway nannte für einen Teil des Split-DNS keinen Server; diese Domains nutzen das DNS des Tunnels."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] The gateway named no server for part of the split DNS; those domains use the tunnel's DNS."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] El gateway no indicó servidor para parte del split DNS; esos dominios usan el DNS del túnel."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] La passerelle n’a indiqué aucun serveur pour une partie du split DNS ; ces domaines utilisent le DNS du tunnel."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] गेटवे ने split DNS के एक हिस्से के लिए कोई सर्वर नहीं बताया; वे डोमेन सुरंग का DNS उपयोग करते हैं।"
           }
         }
       }

@@ -228,7 +228,8 @@ do_connect() {
 	elif [ -n "$domains" ]; then
 		match=$domains; order=''
 	else
-		echo "[!] O gateway não informou domínios de DNS; nomes internos podem não resolver nos apps (só pelo IP)."
+		# Fortinet: the helper publishes the split DNS openconnect reports (and says when there is none).
+		[ "$TUNNELMAC_PROTOCOL" = fortinet ] || echo "[!] O gateway não informou domínios de DNS; nomes internos podem não resolver nos apps (só pelo IP)."
 		return 0
 	fi
 	search=''

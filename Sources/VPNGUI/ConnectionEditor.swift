@@ -135,7 +135,7 @@ struct ConnectionEditor: View {
             Button("Cadastrar mesmo assim") { serviceBlock = nil; proceed(kind) }
             Button("Cancelar", role: .cancel) { serviceBlock = nil }
         } message: { kind in
-            Text(String(localized: "Conexões \(kind.title) só conectam com o \(kind.runtime.title) aprovado no serviço privilegiado.")
+            Text(String(localized: "Conexões \(kind.title) só conectam com o \(ProtocolCatalog.entry(kind).clientTitle(in: .current)) aprovado no serviço privilegiado.")
                  + "\n\n" + (serviceProblem(kind) ?? ""))
                 .font(.callout)
         }
@@ -147,14 +147,43 @@ struct ConnectionEditor: View {
         guard model.service.health != .checking else {
             return ProtocolClientState(kind: .checking, text: LocalizedStringResource("Verificando o serviço…").string(in: locale))
         }
+        if kind == .fortinet {
+            // Both clients, the default of new connections first: either one is enough to start.
+            let parts = FortinetClient.allCases.map { client -> String in
+                if fortinetClientProblem(client) == nil {
+                    let version = model.service.status?.runtime(client.runtime)?.version ?? ""
+                    return LocalizedStringResource("\(client.title) \(version) aprovado").string(in: locale)
+                }
+                return LocalizedStringResource("\(client.title) indisponível").string(in: locale)
+            }
+            return ProtocolClientState(kind: .ready, text: parts.joined(separator: " · "))
+        }
         let runtime = model.service.status?.runtime(kind.runtime)
         return ProtocolClientState(kind: .ready, text: LocalizedStringResource("\(kind.runtime.title) \(runtime?.version ?? "") aprovado").string(in: locale))
     }
 
     /// Why the service cannot run this type's client now; nil while the service is still being checked.
+    /// Fortinet: only when neither client can run (the profile chooses one).
     private func serviceProblem(_ kind: VPNProtocol) -> String? {
         guard model.service.health != .checking else { return nil }
-        return model.service.unavailableReason(for: kind.runtime)
+        guard kind == .fortinet else { return model.service.unavailableReason(for: kind.runtime) }
+        guard FortinetClient.allCases.allSatisfy({ fortinetClientProblem($0) != nil }) else { return nil }
+        return model.service.unavailableReason
+            ?? String(localized: "Nenhum cliente Fortinet está pronto. Em Configurações › Serviço privilegiado, aprove o OpenConnect (padrão das novas conexões) ou o openfortivpn.")
+    }
+
+    /// Why the service cannot run this Fortinet client (missing, not approved, no fortinet protocol).
+    private func fortinetClientProblem(_ client: FortinetClient) -> String? {
+        var probe = Connection()
+        probe.kind = .fortinet
+        probe.fortinetClient = client
+        return model.service.unavailableReason(for: probe)
+    }
+
+    /// Why the service cannot run this connection's client now; nil while it is still being checked.
+    private var connectionProblem: String? {
+        guard model.service.health != .checking else { return nil }
+        return model.service.unavailableReason(for: connection)
     }
 
     /// A new connection of a type the service cannot run yet asks first, so the user learns it
@@ -170,6 +199,8 @@ struct ConnectionEditor: View {
         connection.kind = kind
         error = nil
         if kind == .globalProtect && isNew { connection.authentication = .saml }
+        // A new Fortinet cadastro starts with OpenConnect; saved ones keep their client (or none: openfortivpn).
+        if kind == .fortinet && isNew && connection.fortinetClient == nil { connection.fortinetClient = .forNewConnections }
         if kind == .checkPoint { connection.authentication = .password; if connection.checkPoint == nil { connection.checkPoint = CheckPointSettings() } }
         if [.fortinet, .globalProtect, .checkPoint].contains(kind) { step = .form; loaded = true; focus = .name } else { step = .chooseFiles }
     }
@@ -339,9 +370,10 @@ struct ConnectionEditor: View {
             }
             .formStyle(.grouped)
             .animation(Motion.state(reduceMotion), value: connection.authentication)
-            if isNew, let problem = serviceProblem(connection.kind) {
+            // Fortinet shows its client's state in the Cliente VPN section.
+            if isNew, connection.kind != .fortinet, let problem = connectionProblem {
                 InlineNotice(tone: .warning, symbol: "exclamationmark.shield.fill",
-                             title: String(localized: "Esta conexão ainda não conecta: o serviço privilegiado não está pronto para o \(connection.kind.runtime.title)."),
+                             title: String(localized: "Esta conexão ainda não conecta: o serviço privilegiado não está pronto para o \(connection.runtime.title)."),
                              message: problem) {
                     if let openService {
                         Button("Abrir Serviço privilegiado") { dismiss(); openService() }
@@ -760,6 +792,7 @@ struct ConnectionEditor: View {
                 .focused($focus, equals: .server)
                 .help("vpn.exemplo.com, vpn.exemplo.com:10443 ou vpn.exemplo.com:443/realm")
         }
+        fortinetClientSection
         Section {
             Picker("Método", selection: $connection.authentication) {
                 ForEach(Authentication.allCases) { Text($0.title).tag($0) }
@@ -792,6 +825,46 @@ struct ConnectionEditor: View {
             Text("Certificado")
         }
         .task { identities = await Task.detached { ClientIdentities.list() }.value }
+    }
+
+    /// The client chosen in this profile; switching never touches the other fields or the Keychain.
+    private var fortinetClient: Binding<FortinetClient> {
+        Binding(get: { connection.effectiveFortinetClient }, set: { connection.fortinetClient = $0; error = nil })
+    }
+
+    @ViewBuilder private var fortinetClientSection: some View {
+        let client = connection.effectiveFortinetClient
+        Section {
+            Picker("Cliente VPN", selection: fortinetClient) {
+                ForEach(FortinetClient.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            if model.service.health == .checking {
+                Label { Text("Verificando o serviço…") } icon: { Image(systemName: "clock").foregroundStyle(.secondary) }
+            } else if let problem = fortinetClientProblem(client) {
+                Label { Text(problem).fixedSize(horizontal: false, vertical: true) }
+                    icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                HStack {
+                    Spacer()
+                    if fortinetClientProblem(client.other) == nil {
+                        Button("Usar o \(client.other.title)") { fortinetClient.wrappedValue = client.other }
+                    }
+                    if let openService {
+                        Button("Abrir Serviço privilegiado") { dismiss(); openService() }
+                    }
+                }
+            } else {
+                Label { Text("\(client.title) \(model.service.status?.runtime(client.runtime)?.version ?? "") aprovado") }
+                    icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(.green) }
+            }
+        } header: {
+            Text("Cliente VPN")
+        } footer: {
+            Text(client == .openconnect
+                 ? "Usuário e senha ou SAML no navegador, com certificado do cliente se o gateway pedir. Rotas e DNS pelo script de rede do TunnelMac; os domínios que o gateway anuncia usam o DNS da VPN."
+                 : "Usuário e senha, SAML no navegador e certificado do cliente.")
+                .font(.footnote).foregroundStyle(.secondary)
+        }
     }
 
     private var certificateSelection: Binding<String?> {
@@ -1262,7 +1335,7 @@ struct ProtocolQuickView: View {
             Label { Text(state.text) } icon: { Image(systemName: "clock").foregroundStyle(.secondary) }
         case .problem:
             Label {
-                (Text(entry.kind.runtime.title).fontWeight(.medium) + Text(verbatim: " · ") + Text(state.text))
+                (Text(entry.clientTitle(in: locale)).fontWeight(.medium) + Text(verbatim: " · ") + Text(state.text))
                     .lineLimit(2).fixedSize(horizontal: false, vertical: true)
             } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
         }

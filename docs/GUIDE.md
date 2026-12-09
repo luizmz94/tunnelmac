@@ -46,13 +46,49 @@ location, inventoried and integrity-checked before every connection.
 ## Usage
 
 Use **+** → **Fortinet SSL VPN** to save a host, port, username and password or SAML authentication.
+Each Fortinet connection chooses its **Cliente VPN**: **OpenConnect** (`--protocol=fortinet`,
+preselected for new connections) or **openfortivpn**. Connections saved before this choice
+existed keep openfortivpn until you change it. With OpenConnect, TunnelMac's network script
+sets the address and the gateway's routes, and the DNS follows what the gateway sends:
+
+- **Split DNS** (domains with their own servers): the helper publishes each group as a
+  per-domain resolver. The Mac's default DNS is untouched.
+- **Search domain only** (no split DNS): the script publishes the tunnel's DNS servers for
+  those domains, also per domain, and keeps them as search domains for short names. When a
+  zone comes both ways, the split-DNS group wins and the search domain stays for short names.
+  This is redone whenever the script configures the network again; a normal reconnect keeps
+  the tunnel and leaves the resolvers as they were.
+- **Full tunnel** (the gateway routes everything): the script publishes the tunnel's DNS for
+  every name while the VPN is up; the previous DNS returns when disconnecting.
+
+Without DNS domains nothing is published and the log says so.
+Before any credential is sent, the app checks the gateway's certificate: it must match the
+trusted SHA-256 saved in the profile, or, without one, macOS must trust it for that host. The
+helper then pins that certificate's public key for OpenConnect, and the pin is its only source
+of trust (system trust off, no CA file): the login is bound to the approved public key, and a
+gateway presenting another key is refused before the password is used.
+OpenConnect covers username and password (realm and port included) and SAML in the browser,
+either one with or without a client certificate from the Keychain. A second factor typed as a
+code or token still needs SAML (or openfortivpn).
+With SAML, OpenConnect has no browser login of its own: TunnelMac performs it as openfortivpn
+does, in the default browser. After the certificate check it opens `/remote/saml/start`, waits
+for the gateway's return on `127.0.0.1:8020` (IPv4 loopback only, one return, then closed) and
+exchanges that id for the gateway session (`/remote/saml/auth_id`), accepting only the key it
+has just approved and presenting the client certificate if the gateway asks for one. The
+session stays in memory and reaches OpenConnect on stdin only; no user name is sent. Each
+connection opens a new browser login (the session is not saved).
+Limitation (same as FortiClient's external browser and openfortivpn): the return carries only
+the id, with no state, so it cannot be tied to the login that was opened; while a login waits,
+another program on this Mac could deliver another session id of the same gateway. Fortinet
+documents this flow as unsupported with SSL VPN realms.
+The app never retries a failed login with the other client by itself.
 Passwords are stored in Keychain. Each profile has its own session, timer and
 in-memory log. Multiple sessions may coexist; overlapping routes and DNS are not
 resolved automatically. Closing the window (X/⌘W) leaves menu bar and VPNs running.
 **Sair/⌘Q** asks to disconnect active sessions and waits for cleanup.
 
 SAML opens the HTTPS gateway URL in your browser. Logins queue on callback port
-8020. Cached cookies stay in Keychain for at most 30 minutes and remain valid only
+8020, with either client. With openfortivpn, cached cookies stay in Keychain for at most 30 minutes and remain valid only
 as allowed by the gateway. The app does not inject a username into a signed SAML
 URL. A rejected cookie permits one fresh browser login. Reconnect after a previously
 established tunnel is limited to delays of 10, 20 and 40 seconds; rejected credentials,
@@ -229,9 +265,28 @@ disconnect it first.
 ### Fortinet client certificates and gateway certificates
 
 A Fortinet connection can use a client certificate from your Keychain (FortiClient's
-"Certificado do Cliente"); macOS may ask to let TunnelMac use the key on each
-connection. No OTP/PIN form is implemented. Gateway certificate failures require
+"Certificado do Cliente"), with either client; macOS may ask to let TunnelMac use the key on
+each connection. The username and password are still sent: many gateways ask for both. The
+profile stores only a reference to the identity, so switching between OpenConnect and
+openfortivpn keeps it, as well as the username, password, realm, port and trusted SHA-256.
+
+For each attempt the app exports the certificate chain and an encrypted copy of the key under
+a random passphrase made for that export only; it is neither the VPN password nor the `.p12`
+import password. The service writes the two files into its own root-only directory for that
+session and gives the client their paths and the passphrase through the protected
+configuration (never the command line or the log); they are deleted when the client exits,
+when the start fails, and by the next service start if the service stopped first. With
+OpenConnect the app first checks that the exported key opens with its passphrase and belongs
+to the certificate, and the chain only identifies you: the gateway is still trusted only by
+its pinned public key. A key that cannot be read or exported, or a Keychain prompt that is
+denied, stops the connection before any login. No OTP/PIN form is implemented. Gateway certificate failures require
 explicit review and approval of the profile's trusted digest; TLS is not disabled.
+
+The trusted digest is the SHA-256 of the whole certificate (openfortivpn's `trusted-cert`).
+With OpenConnect, which pins the public key instead, the app first reads the certificate the
+gateway presents (no credential is sent), the helper checks that its SHA-256 is the trusted
+one and only then passes OpenConnect the `pin-sha256` of that certificate's key. A different
+certificate stops the connection before the password leaves the Mac.
 
 ## Settings
 

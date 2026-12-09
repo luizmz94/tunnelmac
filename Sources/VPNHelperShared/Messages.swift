@@ -206,6 +206,8 @@ public enum HelperRequest: Codable, Equatable, Sendable {
     case inspectOpenConnectRuntime(path: String)
     case approveOpenConnectRuntime(path: String, digest: String, authorization: Data)
     case startGlobalProtect(GlobalProtectRequest)
+    /// Fortinet SSL VPN through the approved openconnect (--protocol=fortinet), same vpnc-script.
+    case startFortinetOpenConnect(FortinetOpenConnectRequest)
     /// Same flow for snx-rs (Check Point); it sets routes and DNS itself.
     case inspectSnxRsRuntime(path: String)
     case approveSnxRsRuntime(path: String, digest: String, authorization: Data)
@@ -260,12 +262,16 @@ public struct HelperStatus: Codable, Equatable, Sendable {
     /// Approved snx-rs copy (Check Point).
     public var snxRuntime: RuntimeSummary?
     public var snxRuntimeProblem: String?
+    /// Whether the approved openconnect lists the fortinet protocol (nil: no openconnect approved
+    /// or its --version could not be read).
+    public var openConnectFortinet: Bool?
     public init(protocolVersion: Int, helperVersion: String, runtime: RuntimeSummary?, runtimeProblem: String?,
                 userAuthorized: Bool, activeSessions: Int, stoppingConnections: [UUID],
                 openVPNRuntime: RuntimeSummary? = nil, openVPNRuntimeProblem: String? = nil,
                 wireGuardRuntime: RuntimeSummary? = nil, wireGuardRuntimeProblem: String? = nil,
                 openConnectRuntime: RuntimeSummary? = nil, openConnectRuntimeProblem: String? = nil,
-                snxRuntime: RuntimeSummary? = nil, snxRuntimeProblem: String? = nil) {
+                snxRuntime: RuntimeSummary? = nil, snxRuntimeProblem: String? = nil, openConnectFortinet: Bool? = nil) {
+        self.openConnectFortinet = openConnectFortinet
         self.snxRuntime = snxRuntime; self.snxRuntimeProblem = snxRuntimeProblem
         self.openConnectRuntime = openConnectRuntime; self.openConnectRuntimeProblem = openConnectRuntimeProblem
         self.protocolVersion = protocolVersion; self.helperVersion = helperVersion; self.runtime = runtime

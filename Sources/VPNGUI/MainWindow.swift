@@ -406,7 +406,7 @@ struct ConnectionDetail: View {
     var body: some View {
         VStack(spacing: 0) {
             content
-            ClientCredit(kind: connection.kind.runtime, version: service.status?.runtime(connection.kind.runtime)?.version)
+            ClientCredit(kind: connection.runtime, version: service.status?.runtime(connection.runtime)?.version)
                 .padding(.horizontal, 28).padding(.bottom, 10).padding(.top, 2)
         }
         .contentBackground()
@@ -579,7 +579,7 @@ struct ConnectionDetail: View {
     }
 
     private var outdatedClient: (title: String, message: String)? {
-        let kind = connection.kind.runtime
+        let kind = connection.runtime
         guard let approved = service.status?.runtime(kind),
               case .updateAvailable(_, let latest) = versions.state(kind, status: service.status) else { return nil }
         return (String(localized: "\(kind.title) \(latest) disponível"),
@@ -661,6 +661,9 @@ struct ConnectionDetail: View {
             fact(String(localized: "Servidor"), connection.endpoint)
             fact(String(localized: "Usuário"), connection.username.isEmpty ? "—" : connection.username)
             fact(String(localized: "Autenticação"), connection.authentication.title)
+            if connection.kind == .fortinet {
+                fact(String(localized: "Cliente VPN"), connection.runtime.title)
+            }
             if connection.isGlobalProtect {
                 fact(String(localized: "Rotas"), connection.allTraffic ? String(localized: "Todo o tráfego (política do gateway)")
                      : String(localized: "Só redes internas (\(connection.routedNetworks.joined(separator: ", ")))"))

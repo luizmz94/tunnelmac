@@ -276,7 +276,7 @@ final class AppModel: ObservableObject {
             }
             // Fail locally instead of looping on a service that cannot run the session.
             if service.blockNewSessions { throw AppFailure(String(localized: "O serviço está sendo removido ou atualizado; novas conexões aguardam.")) }
-            if manager.harness == nil, let reason = service.unavailableReason(for: connection.kind.runtime) { throw AppFailure(reason) }
+            if manager.harness == nil, let reason = service.unavailableReason(for: connection) { throw AppFailure(reason) }
             manager.connect(connection, password: password, retrying: retrying, profile: profile)
         } catch {
             if retrying { manager.retryFailed(connection.id, message: error.localizedDescription) }
@@ -287,7 +287,7 @@ final class AppModel: ObservableObject {
         let session = manager.session(connection.id)
         guard !session.state.active || (retrying && session.state == .reconnecting) else { return }
         guard !session.authenticationRejected else { error = String(localized: "Confira as credenciais antes de tentar novamente."); return }
-        if let reason = service.unavailableReason(for: connection.kind.runtime) { error = reason; return }
+        if let reason = service.unavailableReason(for: connection) { error = reason; return }
         session.begin(retrying: retrying, client: String(localized: "Lendo credenciais e perfil"))
         let generation = session.generation
         let passwords = passwords, profiles = profiles, wireGuardProfiles = wireGuardProfiles
@@ -302,7 +302,7 @@ final class AppModel: ObservableObject {
                 }.value
                 guard session.generation == generation, session.state.active else { return }
                 if session.wantsDisconnect { manager.end(session, exit: 0); return }
-                if let reason = service.unavailableReason(for: connection.kind.runtime) { throw AppFailure(reason) }
+                if let reason = service.unavailableReason(for: connection) { throw AppFailure(reason) }
                 session.state = .disconnected
                 manager.connect(connection, password: password, retrying: retrying, profile: profile)
             } catch {

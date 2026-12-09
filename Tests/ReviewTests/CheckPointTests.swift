@@ -37,7 +37,7 @@ final class CheckPointHost: WireGuardHost, @unchecked Sendable {
 /// TunnelMac's own resolvers, in memory: the helper's start-up recovery never sees the real store.
 final class MemorySupplementalDNS: SupplementalDNS, @unchecked Sendable {
     func set(token: String, value: [String: Any]) -> Bool { true }
-    func remove(token: String) {}
+    @discardableResult func remove(token: String) -> Bool { true }
     func tokens() -> [String] { [] }
     func flush() {}
 }

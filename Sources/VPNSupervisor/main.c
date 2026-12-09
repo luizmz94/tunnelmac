@@ -4,19 +4,22 @@
 // Usage: VPNSupervisor [--cookie-fd] <client> [client arguments...]   (openfortivpn)
 //        VPNSupervisor --openvpn <client>                              (openvpn, no other argument)
 //        VPNSupervisor --wireguard <client>                            (wireguard-go, no other argument)
-//        VPNSupervisor --openconnect <client> <server>                 (openconnect, GlobalProtect)
+//        VPNSupervisor --openconnect <client> <server>                 (openconnect, GlobalProtect or Fortinet)
+//        VPNSupervisor --openconnect-cookie <client> <server>          (openconnect, Fortinet SAML session)
 //        VPNSupervisor --snx <client>                                  (snx-rs, Check Point, no other argument)
 //   fd 0      control channel: "STOP\n" or EOF requests a normal stop
 //   fd 1, 2   output channel (the same socket as fd 0)
 //   fd 3      protected configuration: an already-unlinked regular file, mode 0600
 //   fd 4      with --cookie-fd: SAML session cookie, read once and validated;
-//             with --openconnect: the password or GlobalProtect cookie, one line on stdin
+//             with --openconnect: the password or GlobalProtect cookie, one line on stdin;
+//             with --openconnect-cookie: "SVPNCOOKIE=<value>", one line on stdin
 // The helper builds the client arguments itself; secrets never travel in argv/env.
 // openfortivpn reads fd 3 with "-c /dev/fd/3"; openvpn with "--config /dev/fd/3", where the
 // helper has already inlined key material and credentials. wireguard-go runs in the
 // foreground on a new utun ("-f utun") and never sees fd 3: the helper sends its keys over
 // the root-only UAPI socket and configures addresses, routes and DNS itself. openconnect
-// reads "--config=/dev/fd/3 --passwd-on-stdin <server>"; its vpnc-script is the helper's own.
+// reads "--config=/dev/fd/3 --passwd-on-stdin <server>", or "--config=/dev/fd/3
+// --cookie-on-stdin <server>" for a Fortinet SAML session; its vpnc-script is the helper's own.
 // snx-rs runs "-m standalone -c /dev/fd/3" with the password (base64) inside that config and
 // stdin on /dev/null, so a login step that asks for input fails at once instead of waiting.
 #define __STDC_WANT_LIB_EXT1__ 1 // memset_s
@@ -115,7 +118,9 @@ static int load_cookie(int *descriptor) {
 
 // Reads the openconnect password or cookie from fd 4 into a fresh pipe that becomes the
 // client's stdin, followed by one newline. No control characters: the value is one line.
-static int load_secret(int *descriptor) {
+// `session`: a Fortinet SAML session, which must also be "SVPNCOOKIE=" plus visible ASCII
+// without ';' (openconnect would split anything after ';' into further cookies).
+static int load_secret(int *descriptor, int session) {
     *descriptor = -1;
     struct stat info;
     if (fstat(COOKIE_FD, &info)) return fail("credencial protegida ausente");
@@ -134,6 +139,12 @@ static int load_secret(int *descriptor) {
     int valid = length > 0 && length <= SECRET_LIMIT;
     for (size_t i = 0; valid && i < length; ++i)
         if ((unsigned char)value[i] < 0x20 || (unsigned char)value[i] == 0x7f) valid = 0;
+    if (valid && session) {
+        size_t prefix = strlen(COOKIE_PREFIX);
+        valid = length > prefix && length <= COOKIE_LIMIT && memcmp(value, COOKIE_PREFIX, prefix) == 0;
+        for (size_t i = 0; valid && i < length; ++i)
+            if ((unsigned char)value[i] <= 0x20 || (unsigned char)value[i] >= 0x7f || value[i] == ';') valid = 0;
+    }
     if (!valid) {
         memset_s(value, sizeof(value), 0, sizeof(value));
         errno = EINVAL; return fail("credencial em formato inesperado");
@@ -159,7 +170,7 @@ static int load_secret(int *descriptor) {
 }
 
 int main(int argc, char **argv) {
-    int use_cookie = 0, openvpn = 0, wireguard = 0, openconnect = 0, snx = 0;
+    int use_cookie = 0, openvpn = 0, wireguard = 0, openconnect = 0, openconnect_session = 0, snx = 0;
     if (argc >= 2 && strcmp(argv[1], "--cookie-fd") == 0) {
         use_cookie = 1;
         argv += 1; argc -= 1;
@@ -173,8 +184,9 @@ int main(int argc, char **argv) {
         argv += 1; argc -= 1;
         // The interface is always a new utun; the configuration arrives over UAPI.
         if (argc != 2) { errno = EINVAL; return fail("argumentos inválidos para wireguard-go"); }
-    } else if (argc >= 2 && strcmp(argv[1], "--openconnect") == 0) {
+    } else if (argc >= 2 && (strcmp(argv[1], "--openconnect") == 0 || strcmp(argv[1], "--openconnect-cookie") == 0)) {
         openconnect = 1;
+        openconnect_session = strcmp(argv[1], "--openconnect-cookie") == 0;
         argv += 1; argc -= 1;
         // Only the server; every option is in the protected configuration.
         if (argc != 3 || argv[2][0] == '-' || argv[2][0] == '\0') { errno = EINVAL; return fail("argumentos inválidos para openconnect"); }
@@ -201,7 +213,7 @@ int main(int argc, char **argv) {
     if (check_config()) { if (use_cookie || openconnect) close(COOKIE_FD); return 125; }
     int cookie = -1;
     if (use_cookie && load_cookie(&cookie)) return 125;
-    if (openconnect && load_secret(&cookie)) return 125;
+    if (openconnect && load_secret(&cookie, openconnect_session)) return 125;
     if (!use_cookie && !openconnect) close(COOKIE_FD); // Never inherit an unexpected descriptor 4.
 
     // Every input stays in argv or in the descriptor, never in command text.
@@ -216,7 +228,7 @@ int main(int argc, char **argv) {
         arguments[position++] = "/dev/fd/3";
     } else if (openconnect) {
         arguments[position++] = "--config=/dev/fd/3";
-        arguments[position++] = "--passwd-on-stdin";
+        arguments[position++] = openconnect_session ? "--cookie-on-stdin" : "--passwd-on-stdin";
         arguments[position++] = argv[2];
     } else {
         for (int i = 2; i < argc; ++i) arguments[position++] = argv[i];

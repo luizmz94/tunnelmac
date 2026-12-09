@@ -1,12 +1,25 @@
-TunnelMac 1.3.2: macOS 13+, Apple Silicon (arm64) and Intel (x86_64).
+TunnelMac 1.3.3: macOS 13+, Apple Silicon (arm64) and Intel (x86_64).
 
-TunnelMac connects Fortinet SSL VPN (openfortivpn), OpenVPN profiles, WireGuard
-configurations, GlobalProtect gateways (OpenConnect) and Check Point gateways (snx-rs)
-from one native Mac app.
+TunnelMac connects Fortinet SSL VPN (OpenConnect or openfortivpn), OpenVPN profiles,
+WireGuard configurations, GlobalProtect gateways (OpenConnect) and Check Point gateways
+(snx-rs) from one native Mac app.
 
 Install: `brew install --cask luizmz94/tunnelmac/tunnelmac`, or download the disk image
 for your Mac below (arm64 for Apple Silicon, x86_64 for Intel), open it and drag
 TunnelMac to Applications. Then open the app and follow the setup guide.
+
+Changes in 1.3.3:
+- Fortinet: each connection now chooses its VPN client, OpenConnect or openfortivpn, under
+  VPN client when you edit the connection. Your existing Fortinet connections keep
+  openfortivpn and work as before; new connections start with OpenConnect, which needs
+  `brew install openconnect` and approval in Settings › Privileged service.
+- Both clients accept a client certificate from the Keychain and SAML login in the default
+  browser. Switching the client keeps the certificate, user, realm, port and trusted
+  fingerprint.
+- Fortinet gateways given as an IPv6 address work with OpenConnect, and editing a
+  connection with an IPv6 address no longer changes its port or realm.
+- After updating, TunnelMac asks once to update the privileged service (Settings ›
+  Privileged service). Approve it before connecting.
 
 Changes in 1.3.2:
 - brew upgrade closes TunnelMac by itself and reopens it afterwards. With VPNs connected

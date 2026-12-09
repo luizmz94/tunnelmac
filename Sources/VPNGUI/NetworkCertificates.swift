@@ -57,17 +57,41 @@ enum NetworkCertificates {
 
     // MARK: Probe
 
-    private final class Capture: NSObject, URLSessionDelegate {
-        var chain: [SecCertificate] = []
-        var trusted = false
+    /// Captures the identity of the origin only: the first server-trust challenge for the host
+    /// and port that were asked for. Redirects are refused, so a portal on another origin (and
+    /// its own certificate) never takes the place of the server being checked.
+    final class Capture: NSObject, URLSessionTaskDelegate {
+        let host: String
+        let port: Int
+        private(set) var chain: [SecCertificate] = []
+        private(set) var trusted = false
+        init(host: String, port: Int) { self.host = host; self.port = port }
+
+        /// Whether a challenge comes from the origin being checked (host compared without case
+        /// and IPv6 brackets).
+        static func isOrigin(challengeHost: String, challengePort: Int, host: String, port: Int) -> Bool {
+            let normalize = { (value: String) in value.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased() }
+            return normalize(challengeHost) == normalize(host) && challengePort == port
+        }
+
         func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
                         completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
-            guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
-                  let trust = challenge.protectionSpace.serverTrust else { completionHandler(.performDefaultHandling, nil); return }
+            let space = challenge.protectionSpace
+            guard space.authenticationMethod == NSURLAuthenticationMethodServerTrust,
+                  let trust = space.serverTrust else { completionHandler(.performDefaultHandling, nil); return }
+            // Another origin, or a second handshake: never replaces the first identity.
+            guard chain.isEmpty, Self.isOrigin(challengeHost: space.host, challengePort: space.port, host: host, port: port) else {
+                completionHandler(.cancelAuthenticationChallenge, nil); return
+            }
             trusted = SecTrustEvaluateWithError(trust, nil)
             chain = (SecTrustCopyCertificateChain(trust) as? [SecCertificate]) ?? []
             // Only the handshake matters: never send a request to an untrusted server.
             completionHandler(trusted ? .performDefaultHandling : .cancelAuthenticationChallenge, nil)
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            completionHandler(nil)
         }
     }
 
@@ -78,10 +102,12 @@ enum NetworkCertificates {
         return await handshake(url)
     }
 
-    /// The certificate chain a server presents and whether macOS trusts it (ephemeral session;
-    /// an untrusted server never receives the request). Also used by the Check Point editor.
+    /// The certificate chain the server at `url`'s own origin presents and whether macOS trusts
+    /// it for that host (ephemeral session, no redirects; an untrusted server never receives
+    /// the request). Also used by the Check Point editor and the Fortinet connect.
     static func handshake(_ url: URL) async -> (trusted: Bool?, chain: [SecCertificate], error: String?) {
-        let capture = Capture()
+        guard let host = url.host else { return (nil, [], nil) }
+        let capture = Capture(host: host, port: url.port ?? 443)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 10
         configuration.timeoutIntervalForResource = 15

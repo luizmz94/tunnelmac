@@ -276,7 +276,7 @@ final class FakeSupplementalDNS: SupplementalDNS {
     private(set) var flushes = 0
     var published: [String: [String: Any]] { lock.withLock { values } }
     func set(token: String, value: [String: Any]) -> Bool { lock.withLock { values[token] = value }; return true }
-    func remove(token: String) { lock.withLock { _ = values.removeValue(forKey: token) } }
+    @discardableResult func remove(token: String) -> Bool { lock.withLock { _ = values.removeValue(forKey: token) }; return true }
     func tokens() -> [String] { lock.withLock { Array(values.keys) } }
     func flush() { lock.withLock { flushes += 1 } }
 }
