@@ -67,7 +67,7 @@ final class FortinetSAMLContractTests: XCTestCase {
     func testRequestShapeAndProtocolVersion() throws {
         let decoded = try JSONDecoder().decode(FortinetOpenConnectRequest.self, from: JSONEncoder().encode(request()))
         XCTAssertEqual(decoded.cookie, FortinetSAMLFixtures.cookie)
-        XCTAssertEqual(HelperConstants.protocolVersion, 13, "Um helper anterior exigiria senha: o protocolo mudou")
+        XCTAssertGreaterThanOrEqual(HelperConstants.protocolVersion, 13, "Um helper anterior exigiria senha: o protocolo mudou")
     }
 }
 

@@ -201,6 +201,8 @@ struct ConnectionEditor: View {
         if kind == .globalProtect && isNew { connection.authentication = .saml }
         // A new Fortinet cadastro starts with OpenConnect; saved ones keep their client (or none: openfortivpn).
         if kind == .fortinet && isNew && connection.fortinetClient == nil { connection.fortinetClient = .forNewConnections }
+        // New Fortinet cadastros use the VPN's DNS; saved ones keep theirs (none: off, as before).
+        if kind == .fortinet && isNew && connection.vpnDNS == nil { connection.vpnDNS = true }
         if kind == .checkPoint { connection.authentication = .password; if connection.checkPoint == nil { connection.checkPoint = CheckPointSettings() } }
         if [.fortinet, .globalProtect, .checkPoint].contains(kind) { step = .form; loaded = true; focus = .name } else { step = .chooseFiles }
     }
@@ -791,6 +793,8 @@ struct ConnectionEditor: View {
             TextField("Servidor", text: $gatewayText, prompt: Text("vpn.exemplo.com:10443"))
                 .focused($focus, equals: .server)
                 .help("vpn.exemplo.com, vpn.exemplo.com:10443 ou vpn.exemplo.com:443/realm")
+            Toggle("Usar o DNS da VPN", isOn: vpnDNS)
+                .help("Enquanto conectado, todos os nomes são resolvidos pelo DNS do gateway; o DNS anterior volta ao desconectar.")
         }
         fortinetClientSection
         Section {
@@ -825,6 +829,10 @@ struct ConnectionEditor: View {
             Text("Certificado")
         }
         .task { identities = await Task.detached { ClientIdentities.list() }.value }
+    }
+
+    private var vpnDNS: Binding<Bool> {
+        Binding(get: { connection.vpnDNS == true }, set: { connection.vpnDNS = $0 })
     }
 
     /// The client chosen in this profile; switching never touches the other fields or the Keychain.

@@ -70,13 +70,17 @@ public struct FortinetOpenConnectRequest: Codable, Equatable, Sendable {
     /// empty password and sends no user name. Added in protocol 13; an older helper would demand
     /// a password, and the protocol check stops that pair before the browser opens.
     public var cookie: String?
+    /// "Usar o DNS da VPN": the tunnel's DNS servers answer every name while it is up (the
+    /// previous DNS returns when it ends). nil or false = only the gateway's domains use them.
+    /// Added in protocol 14.
+    public var vpnDNS: Bool?
     public init(connectionID: UUID, host: String, port: Int, realm: String?, username: String, password: String,
                 trustedCertificate: String, gatewayCertificate: Data?, internetDNS: [String]? = nil,
-                clientCertificate: ClientCertificate? = nil, cookie: String? = nil) {
+                clientCertificate: ClientCertificate? = nil, cookie: String? = nil, vpnDNS: Bool? = nil) {
         self.connectionID = connectionID; self.host = host; self.port = port; self.realm = realm
         self.username = username; self.password = password; self.trustedCertificate = trustedCertificate
         self.gatewayCertificate = gatewayCertificate; self.internetDNS = internetDNS
-        self.clientCertificate = clientCertificate; self.cookie = cookie
+        self.clientCertificate = clientCertificate; self.cookie = cookie; self.vpnDNS = vpnDNS
     }
 
     /// Validation run by the helper. Returns openconnect's server argument, its user name (empty
@@ -327,7 +331,7 @@ public struct FortinetSplitDNS: Equatable, Sendable {
     }
 
     /// Canonical dotted IPv4, never 0.0.0.0, multicast or broadcast.
-    static func ipv4(_ value: String) -> String? {
+    public static func ipv4(_ value: String) -> String? {
         var address = in_addr()
         guard inet_pton(AF_INET, value, &address) == 1 else { return nil }
         let host = UInt32(bigEndian: address.s_addr)

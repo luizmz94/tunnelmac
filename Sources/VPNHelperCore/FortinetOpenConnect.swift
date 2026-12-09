@@ -33,6 +33,9 @@ final class FortinetOpenConnectSession: SessionObserver {
     private var applied = false
     /// The script published the tunnel's DNS itself (full tunnel or a search domain).
     private var scriptDNS = false
+    /// "Usar o DNS da VPN": the tunnel's DNS answers every name (InternetDNSHold), so a gateway
+    /// without domains needs no warning here.
+    private let vpnDNS: Bool
     var emit: (String) -> Void = { _ in }
     /// Stops the session (set by the helper once the runner exists).
     var fail: () -> Void {
@@ -40,8 +43,8 @@ final class FortinetOpenConnectSession: SessionObserver {
         set { cleanup.fail = newValue }
     }
 
-    init(token: String, routes: String, dns: SupplementalDNS, host: WireGuardHost) {
-        self.token = token; self.dns = dns; self.host = host
+    init(token: String, routes: String, dns: SupplementalDNS, host: WireGuardHost, vpnDNS: Bool = false) {
+        self.token = token; self.dns = dns; self.host = host; self.vpnDNS = vpnDNS
         cleanup = GlobalProtectCleanup(token: token, routes: routes, dns: dns, host: host)
     }
 
@@ -83,7 +86,7 @@ final class FortinetOpenConnectSession: SessionObserver {
             emit(ServiceLanguage.text("[i] \(split.ignored) informação(ões) de split DNS do gateway ignorada(s) por formato inesperado ou sem domínio."))
         }
         guard !groups.isEmpty else {
-            if !scriptDNS {
+            if !scriptDNS && !vpnDNS {
                 emit(ServiceLanguage.text("[!] O gateway não anunciou domínios de DNS; o DNS padrão do Mac foi mantido e nomes internos só resolvem pelo IP."))
             }
             return
@@ -177,6 +180,17 @@ final class FortinetOpenConnectSession: SessionObserver {
 
     /// Whether `server` leaves through the tunnel, adding a host route on it when needed.
     private func reachable(_ server: String, through interface: String) -> Bool {
+        TunnelRoute.reaches(server, through: interface, host: host)
+    }
+
+    static func interface(_ routeGet: String) -> String? { TunnelRoute.interface(routeGet) }
+}
+
+/// Routes of a DNS server through a tunnel interface (utun of openconnect, ppp of openfortivpn).
+enum TunnelRoute {
+    /// Whether `server` leaves through `interface`, adding a host route on it when needed (the
+    /// route disappears with the interface).
+    static func reaches(_ server: String, through interface: String, host: WireGuardHost) -> Bool {
         if Self.interface(host.run(WireGuardTools.route, ["-n", "get", "-inet", server]).output) == interface { return true }
         _ = host.run(WireGuardTools.route, ["-q", "-n", "add", "-inet", "-host", server, "-interface", interface])
         return Self.interface(host.run(WireGuardTools.route, ["-n", "get", "-inet", server]).output) == interface

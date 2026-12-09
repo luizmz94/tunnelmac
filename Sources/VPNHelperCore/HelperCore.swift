@@ -498,6 +498,7 @@ public final class HelperCore {
         environment["TUNNELMAC_ROUTES"] = routes
         environment["TUNNELMAC_PROTOCOL"] = "fortinet"
         let dns = configuration.supplementalDNS, host = configuration.wireGuardHost, internetDNS = self.internetDNS, certificateStore = self.store
+        let vpnDNS = request.vpnDNS == true
         let secret = login.cookie ?? login.password
         let mode = login.cookie == nil ? "--openconnect" : "--openconnect-cookie"
         // The key's passphrase is filtered like the password, although openconnect never prints it.
@@ -507,12 +508,16 @@ public final class HelperCore {
         let response = launch(connectionID: request.connectionID, client: client, runtime: runtime, content: content, cookie: secret,
                               supervisorArguments: [mode, runtime.executable, login.server], plan: LaunchPlan(clientArguments: [], mode: .none),
                               secrets: secrets, token: token, environment: environment) { [queue] runner in
-            let session = FortinetOpenConnectSession(token: token, routes: routes, dns: dns, host: host)
+            let session = FortinetOpenConnectSession(token: token, routes: routes, dns: dns, host: host, vpnDNS: vpnDNS)
             session.emit = { [weak runner] line in queue.async { runner?.pump.enqueue(.line(line)) } }
             session.fail = { [weak runner] in queue.async { runner?.stop() } }
             var observers: [SessionObserver] = [session]
-            if let servers = internetServers {
-                let hold = InternetDNSHold(token: token, servers: servers, controller: internetDNS, trigger: GlobalProtectRules.networkReady)
+            if vpnDNS || internetServers != nil {
+                // "Usar o DNS da VPN": the servers the script configured (and routed through the
+                // tunnel) answer every name; the app's internet DNS only applies without them.
+                let hold = InternetDNSHold(token: token, servers: internetServers, controller: internetDNS,
+                                           trigger: GlobalProtectRules.networkReady,
+                                           tunnelDNS: vpnDNS ? OpenConnectTunnelDNS(routes: routes) : nil)
                 hold.emit = session.emit
                 observers.append(hold)
             }
@@ -640,7 +645,10 @@ public final class HelperCore {
         var secrets = plan.usesCookie ? [request.cookie ?? ""] : []
         if let files { secrets.append(files.passphrase) }
         let store = self.store
-        let dns = FortinetDNS(token: token, store: configuration.supplementalDNS)
+        let vpnDNS = request.vpnDNS == true
+        // One checked list of servers for the per-domain resolver and the default DNS.
+        let tunnelDNS = vpnDNS ? OpenfortivpnTunnelDNS(host: configuration.wireGuardHost) : nil
+        let dns = FortinetDNS(token: token, store: configuration.supplementalDNS, tunnelDNS: tunnelDNS)
         let internetDNS = self.internetDNS
         let response = launch(connectionID: request.connectionID, client: client, runtime: runtime, content: content,
                               cookie: plan.usesCookie ? request.cookie : nil,
@@ -648,8 +656,14 @@ public final class HelperCore {
                               secrets: secrets, token: token) { [queue] runner in
             dns.emit = { [weak runner] line in queue.async { runner?.pump.enqueue(.line(line)) } }
             var observers: [SessionObserver] = [dns]
-            if let servers = try? request.internetDNS.map(ConnectionRules.internetDNS) {
-                let hold = InternetDNSHold(token: token, servers: servers, controller: internetDNS, trigger: "Tunnel is up and running")
+            let servers = try? request.internetDNS.map(ConnectionRules.internetDNS)
+            if vpnDNS || servers != nil {
+                // "Usar o DNS da VPN": the servers of openfortivpn's last "Got addresses" line that
+                // leave through its ppp interface answer every name; the app's internet DNS only
+                // applies without them.
+                let hold = InternetDNSHold(token: token, servers: servers, controller: internetDNS,
+                                           trigger: "Tunnel is up and running",
+                                           tunnelDNS: tunnelDNS)
                 hold.emit = dns.emit
                 observers.append(hold)
             }

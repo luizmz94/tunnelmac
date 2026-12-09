@@ -50,13 +50,18 @@ public struct ConnectionRequest: Codable, Equatable, Sendable {
     public var realm: String?
     /// "DNS da internet" chosen in the app; nil = leave the system DNS alone.
     public var internetDNS: [String]?
+    /// "Usar o DNS da VPN": the gateway's DNS servers answer every name while the tunnel is up
+    /// (the previous DNS returns when it ends). nil or false = only the gateway's domains use
+    /// them. Added in protocol 14.
+    public var vpnDNS: Bool?
     public init(connectionID: UUID, host: String, port: Int, username: String, authentication: Authentication,
                 trustedCertificate: String, password: String?, mode: SAMLCookieMode, cookie: String?,
-                clientCertificate: ClientCertificate? = nil, realm: String? = nil, internetDNS: [String]? = nil) {
+                clientCertificate: ClientCertificate? = nil, realm: String? = nil, internetDNS: [String]? = nil,
+                vpnDNS: Bool? = nil) {
         self.connectionID = connectionID; self.host = host; self.port = port; self.username = username
         self.authentication = authentication; self.trustedCertificate = trustedCertificate
         self.password = password; self.mode = mode; self.cookie = cookie; self.clientCertificate = clientCertificate
-        self.realm = realm; self.internetDNS = internetDNS
+        self.realm = realm; self.internetDNS = internetDNS; self.vpnDNS = vpnDNS
     }
 
     /// Validation run by the helper against the approved runtime. Returns the plan the

@@ -81,8 +81,15 @@ public final class FortinetDNS: SessionObserver {
     private var servers: [String] = []
     private var domains: [String] = []
     private var applied = false
+    /// "Usar o DNS da VPN": the tunnel's DNS answers every name (InternetDNSHold), so a gateway
+    /// without domains needs no warning here, and the per-domain resolver uses the same servers
+    /// checked to leave through the ppp interface (never one the default DNS refused).
+    private let tunnelDNS: OpenfortivpnTunnelDNS?
+    private var vpnDNS: Bool { tunnelDNS != nil }
 
-    init(token: String, store: SupplementalDNS) { self.token = token; self.store = store }
+    init(token: String, store: SupplementalDNS, tunnelDNS: OpenfortivpnTunnelDNS? = nil) {
+        self.token = token; self.store = store; self.tunnelDNS = tunnelDNS
+    }
 
     func clientStarted(pid: pid_t) {}
 
@@ -104,8 +111,18 @@ public final class FortinetDNS: SessionObserver {
     private func apply() {
         guard !servers.isEmpty else { return }
         guard !domains.isEmpty else {
-            emit(ServiceLanguage.text("[!] O gateway não informou domínios de DNS; nomes internos podem não resolver nos apps (só pelo IP)."))
+            if !vpnDNS {
+                emit(ServiceLanguage.text("[!] O gateway não informou domínios de DNS; nomes internos podem não resolver nos apps (só pelo IP)."))
+            }
             return
+        }
+        var servers = self.servers
+        if let tunnelDNS {
+            servers = tunnelDNS.servers().usable
+            guard !servers.isEmpty else {
+                emit(ServiceLanguage.text("[!] DNS da VPN para \(domains.joined(separator: ", ")) não registrado: o servidor não é alcançado pelo túnel."))
+                return
+            }
         }
         let value: [String: Any] = ["ServerAddresses": servers, "SupplementalMatchDomains": domains]
         if store.set(token: token, value: value) {
