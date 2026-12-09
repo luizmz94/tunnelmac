@@ -1,6 +1,6 @@
 # Changelog
 
-## Não publicado
+## 1.3.3 — 2026-12-08
 
 - Fortinet SSL VPN: each connection chooses its client in a new **Cliente VPN** selector,
   OpenConnect (`--protocol=fortinet`, preselected for new connections) or openfortivpn.
@@ -9,17 +9,20 @@
   split DNS that OpenConnect only reports is published per group (each group's domains with
   its own servers), keeping the Mac's default DNS. The profile's trusted SHA-256 (whole
   certificate) is checked before any credential is sent and only then turned into
-  OpenConnect's public-key pin. A client certificate from the Keychain works with both
-  clients (together with the username and password); switching client keeps it. SAML works
-  with both clients too: with OpenConnect the app performs the login in the default browser
-  (local return on 127.0.0.1:8020, then the gateway session exchanged with the approved key
-  only) and
-  hands the session to OpenConnect on stdin; each connection opens a new browser login. The
-  return carries only an id that cannot be tied to the login opened; the guide explains it.
-  Second-factor prompts typed as a code still need SAML or openfortivpn. Helper protocol 13.
-- Fortinet through OpenConnect: a gateway given as an IPv6 literal ([2001:db8::1] or
-  [2001:db8::1]:10443) failed with "Servidor inválido" before the certificate check. The
-  check, the SAML URLs and openconnect's server argument now always bracket the address.
+  OpenConnect's public-key pin.
+- Both Fortinet clients accept a client certificate from the Keychain (together with the
+  username and password) and SAML login in the default browser; switching client keeps
+  the certificate and the profile. With OpenConnect the app performs the SAML login (local
+  return on 127.0.0.1:8020, then the gateway session exchanged with the approved key only)
+  and hands the session to OpenConnect on stdin; each connection opens a new browser login.
+  The return carries only an id that cannot be tied to the login opened; the guide explains
+  it. A port 8020 still held by a previous openfortivpn login is waited for (up to 40 s).
+  Second-factor prompts typed as a code still need SAML or openfortivpn.
+- IPv6 gateways: a gateway given as an IPv6 literal ([2001:db8::1] or [2001:db8::1]:10443)
+  works with OpenConnect (certificate check, SAML and openconnect all bracket the address),
+  and editing a profile saved with an IPv6 address no longer changes its port or realm.
+- Privileged service protocol 13: after the update the app asks to update the privileged
+  service once.
 - SAML: the log line "Autenticação SAML na porta local" showed the port as 8.020 in
   Portuguese; it now shows 8020.
 
