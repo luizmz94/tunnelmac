@@ -14912,6 +14912,40 @@
         }
       }
     },
+    "Enquanto conectado, todos os nomes são resolvidos pelo DNS do gateway; o DNS anterior volta ao desconectar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während der Verbindung werden alle Namen über das DNS des Gateways aufgelöst; das vorherige DNS kehrt beim Trennen zurück."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While connected, every name is resolved by the gateway's DNS; the previous DNS returns when disconnecting."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras está conectado, todos los nombres se resuelven con el DNS del gateway; el DNS anterior vuelve al desconectar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant la connexion, tous les noms sont résolus par le DNS de la passerelle ; le DNS précédent revient à la déconnexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कनेक्ट रहने पर सभी नाम गेटवे के DNS से हल होते हैं; डिस्कनेक्ट करने पर पिछला DNS लौट आता है।"
+          }
+        }
+      }
+    },
     "Enter": {
       "localizations": {
         "de": {
@@ -38527,6 +38561,40 @@
         }
       }
     },
+    "Usar o DNS da VPN": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DNS des VPN verwenden"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the VPN DNS"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar el DNS de la VPN"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser le DNS du VPN"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VPN का DNS उपयोग करें"
+          }
+        }
+      }
+    },
     "Usar uma combinação": {
       "localizations": {
         "de": {
@@ -40031,6 +40099,40 @@
         }
       }
     },
+    "[!] DNS da VPN %@ não usado: o servidor não é alcançado pelo túnel.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] DNS des VPN %@ nicht verwendet: Der Server ist nicht über den Tunnel erreichbar."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] VPN DNS %@ not used: the server is not reached through the tunnel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] DNS de la VPN %@ no usado: el servidor no se alcanza por el túnel."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] DNS du VPN %@ non utilisé : le serveur n'est pas joignable par le tunnel."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] VPN का DNS %@ उपयोग नहीं हुआ: सर्वर टनल से नहीं पहुँचता।"
+          }
+        }
+      }
+    },
     "[!] DNS da VPN para %@ não registrado: o servidor não é alcançado pelo túnel.": {
       "localizations": {
         "de": {
@@ -40269,6 +40371,40 @@
         }
       }
     },
+    "[!] Não foi possível usar o DNS da VPN para todos os nomes; nomes internos só resolvem pelo IP.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Das DNS des VPN konnte nicht für alle Namen verwendet werden; interne Namen funktionieren nur per IP."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Could not use the VPN DNS for every name; internal names only work by IP."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] No se pudo usar el DNS de la VPN para todos los nombres; los nombres internos solo funcionan por IP."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Impossible d'utiliser le DNS du VPN pour tous les noms ; les noms internes ne fonctionnent que par IP."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] सभी नामों के लिए VPN का DNS उपयोग नहीं हो सका; आंतरिक नाम केवल IP से काम करेंगे।"
+          }
+        }
+      }
+    },
     "[!] O gateway não anunciou domínios de DNS; o DNS padrão do Mac foi mantido e nomes internos só resolvem pelo IP.": {
       "localizations": {
         "de": {
@@ -40299,6 +40435,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "[!] गेटवे ने कोई DNS डोमेन घोषित नहीं किया; Mac का डिफ़ॉल्ट DNS रखा गया और आंतरिक नाम केवल IP से काम करते हैं।"
+          }
+        }
+      }
+    },
+    "[!] O gateway não enviou servidores de DNS; o DNS atual do Mac foi mantido.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Das Gateway hat keine DNS-Server gesendet; das aktuelle DNS des Mac wurde beibehalten."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] The gateway sent no DNS servers; the Mac's current DNS was kept."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] El gateway no envió servidores DNS; se mantuvo el DNS actual del Mac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] La passerelle n'a envoyé aucun serveur DNS ; le DNS actuel du Mac a été conservé."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] गेटवे ने कोई DNS सर्वर नहीं भेजा; Mac का मौजूदा DNS रखा गया।"
+          }
+        }
+      }
+    },
+    "[!] O gateway não enviou servidores de DNS; vale o DNS da internet do TunnelMac.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Das Gateway hat keine DNS-Server gesendet; es gilt das Internet-DNS von TunnelMac."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] The gateway sent no DNS servers; TunnelMac's internet DNS applies."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] El gateway no envió servidores DNS; se aplica el DNS de internet de TunnelMac."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] La passerelle n'a envoyé aucun serveur DNS ; le DNS Internet de TunnelMac s'applique."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] गेटवे ने कोई DNS सर्वर नहीं भेजा; TunnelMac का इंटरनेट DNS लागू है।"
           }
         }
       }
@@ -40542,6 +40746,40 @@
         }
       }
     },
+    "[!] Um perfil WireGuard com DNS próprio controla o DNS do sistema; o DNS da VPN fica para depois.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Ein WireGuard-Profil mit eigenem DNS steuert das System-DNS; das DNS des VPN folgt später."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] A WireGuard profile with its own DNS controls the system DNS; the VPN DNS waits until it ends."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Un perfil WireGuard con DNS propio controla el DNS del sistema; el DNS de la VPN queda para después."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] Un profil WireGuard avec son propre DNS contrôle le DNS du système ; le DNS du VPN attendra."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[!] अपने DNS वाला एक WireGuard प्रोफ़ाइल सिस्टम DNS नियंत्रित कर रहा है; VPN का DNS बाद में लागू होगा।"
+          }
+        }
+      }
+    },
     "[!] Um perfil WireGuard com DNS próprio controla o DNS do sistema; o DNS da internet do TunnelMac fica para depois.": {
       "localizations": {
         "de": {
@@ -40720,6 +40958,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "[#] VPN DNS (%@) सभी नामों के लिए।"
+          }
+        }
+      }
+    },
+    "[#] DNS da VPN para todos os nomes: %@; o anterior volta ao desconectar.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[#] DNS des VPN für alle Namen: %@; das vorherige kehrt beim Trennen zurück."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[#] VPN DNS for every name: %@; the previous one returns when disconnecting."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[#] DNS de la VPN para todos los nombres: %@; el anterior vuelve al desconectar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[#] DNS du VPN pour tous les noms : %@ ; le précédent revient à la déconnexion."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[#] सभी नामों के लिए VPN का DNS: %@; डिस्कनेक्ट करने पर पिछला लौट आएगा।"
           }
         }
       }
@@ -41378,6 +41650,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "[i] गेटवे की %lld split DNS जानकारी अनदेखी की गई: अप्रत्याशित प्रारूप या कोई डोमेन नहीं।"
+          }
+        }
+      }
+    },
+    "[i] O DNS de outra VPN responde por todos os nomes enquanto ela estiver conectada.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] Das DNS eines anderen VPN beantwortet alle Namen, solange es verbunden ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] Another VPN's DNS answers every name while it stays connected."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] El DNS de otra VPN responde por todos los nombres mientras siga conectada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] Le DNS d'un autre VPN répond pour tous les noms tant qu'il reste connecté."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "[i] जब तक दूसरा VPN कनेक्ट है, उसका DNS सभी नामों का उत्तर देता है।"
           }
         }
       }

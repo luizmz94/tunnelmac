@@ -20,6 +20,20 @@ enum GlobalProtectNetwork {
 
     static func routesFile(work: String, token: String) -> String { work + "/oc.\(token).routes" }
 
+    /// The tunnel's DNS servers the script configured in its last "connect", each one checked to
+    /// leave through the tunnel ("dns <address>" lines of the routes file, at most four).
+    static func configuredDNS(_ path: String) -> [String] {
+        guard let (data, _) = try? SecureFile.read(path, limit: 256 * 1024) else { return [] }
+        var servers: [String] = []
+        for line in String(decoding: data, as: UTF8.self).split(separator: "\n") {
+            let fields = line.split(separator: " ").map(String.init)
+            guard fields.count == 2, fields[0] == "dns", let server = FortinetSplitDNS.ipv4(fields[1]),
+                  !servers.contains(server), servers.count < FortinetSplitDNS.maximumServers else { continue }
+            servers.append(server)
+        }
+        return servers
+    }
+
     /// Lines "host|net <destination> <gateway>" written by the script; anything else is ignored.
     static func recordedRoutes(_ text: String) -> [(kind: String, destination: String, gateway: String)] {
         text.split(separator: "\n").compactMap { line in
@@ -212,6 +226,8 @@ do_connect() {
 		[ "$via" = "$TUNDEV" ] || missing="$missing $server"
 	done
 	incomplete
+	# What was configured, for the helper ("Usar o DNS da VPN"); cleanup ignores these lines.
+	for server in $servers; do echo "dns $server" >> "$TUNNELMAC_ROUTES"; done
 	domains=""
 	for domain in $CISCO_DEF_DOMAIN $(echo "$CISCO_SPLIT_DNS" | tr ',;' '  '); do
 		is_domain "$domain" || continue

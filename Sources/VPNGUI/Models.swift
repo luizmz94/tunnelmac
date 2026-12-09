@@ -210,6 +210,9 @@ struct Connection: Codable, Identifiable, Equatable {
     var checkPoint: CheckPointSettings?
     /// Fortinet only: the chosen client. nil = saved before the choice existed (openfortivpn).
     var fortinetClient: FortinetClient?
+    /// Fortinet only: "Usar o DNS da VPN", the gateway's DNS for every name while connected.
+    /// nil = saved before the option existed (off); new Fortinet connections start with it on.
+    var vpnDNS: Bool?
     var routedNetworks: [String] { internalNetworks ?? GlobalProtectRules.defaultInternalNetworks }
 
     var isOpenVPN: Bool { kind == .openvpn }
@@ -220,6 +223,8 @@ struct Connection: Codable, Identifiable, Equatable {
     var effectiveFortinetClient: FortinetClient { fortinetClient ?? .openfortivpn }
     /// Fortinet connection run by OpenConnect (--protocol=fortinet).
     var usesFortinetOpenConnect: Bool { kind == .fortinet && effectiveFortinetClient == .openconnect }
+    /// Whether the VPN's DNS answers every name while this connection is up.
+    var usesVPNDNS: Bool { kind == .fortinet && vpnDNS == true }
     /// The VPN client the service runs for this connection.
     var runtime: RuntimeKind { kind == .fortinet ? effectiveFortinetClient.runtime : kind.runtime }
     /// OpenVPN and WireGuard connections come from an imported profile file.
@@ -315,7 +320,7 @@ struct Connection: Codable, Identifiable, Equatable {
         if !isGlobalProtect { value.internalNetworks = nil }
         if !isGlobalProtect && !isCheckPoint { value.allTraffic = false }
         // The choice belongs to Fortinet; a missing one stays missing (openfortivpn, as before).
-        if kind != .fortinet { value.fortinetClient = nil }
+        if kind != .fortinet { value.fortinetClient = nil; value.vpnDNS = nil }
         do {
             value.server = try ConnectionRules.normalizedHost(server)
             try ConnectionRules.checkPort(port)
@@ -339,7 +344,7 @@ struct Connection: Codable, Identifiable, Equatable {
 extension Connection {
     enum CodingKeys: String, CodingKey {
         case id, name, server, port, realm, username, authentication, trustedCertificate, clientCertificate, kind, openVPN, wireGuard
-        case internalNetworks, allTraffic, checkPoint, fortinetClient
+        case internalNetworks, allTraffic, checkPoint, fortinetClient, vpnDNS
     }
     init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
@@ -360,6 +365,7 @@ extension Connection {
         checkPoint = try values.decodeIfPresent(CheckPointSettings.self, forKey: .checkPoint)
         // An unknown value (a newer client) is not guessed: the cadastro keeps openfortivpn.
         fortinetClient = (try? values.decodeIfPresent(FortinetClient.self, forKey: .fortinetClient)) ?? nil
+        vpnDNS = (try? values.decodeIfPresent(Bool.self, forKey: .vpnDNS)) ?? nil
     }
 }
 

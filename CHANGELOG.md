@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.3.4 — 2026-12-09
+
+- Fortinet SSL VPN: a new **Usar o DNS da VPN** option under Servidor, for both clients. On,
+  the DNS servers the gateway sends answer every name while the VPN is connected, as
+  FortiClient does with gateways that announce no DNS domains (internal names then resolve
+  without typing the IP). The previous DNS returns when disconnecting, including a DNS
+  changed in System Settings during the VPN (another server, automatic or the VPN's own
+  address). On for new Fortinet connections; existing ones keep it off and work as before.
+  Turn it off for gateways whose DNS breaks ordinary browsing. With OpenConnect the servers
+  are the ones the network script configured in each connect; with openfortivpn each one
+  must leave through the ppp interface (a server that does not is used neither for every
+  name nor for the gateway's domains). The VPN's DNS takes precedence over the internet DNS
+  chosen in Settings while it is connected.
+- Privileged service protocol 14: after the update the app asks to update the privileged
+  service once.
+
 ## 1.3.3 — 2026-12-08
 
 - Fortinet SSL VPN: each connection chooses its client in a new **Cliente VPN** selector,

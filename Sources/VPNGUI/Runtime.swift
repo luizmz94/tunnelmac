@@ -762,7 +762,7 @@ final class VPNManager: ObservableObject {
                                         password: c.authentication == .password ? password : nil,
                                         mode: plan.mode, cookie: plan.mode == .reuse ? cookie : nil,
                                         clientCertificate: certificate, realm: c.realm.isEmpty ? nil : c.realm,
-                                        internetDNS: internetDNS())
+                                        internetDNS: internetDNS(), vpnDNS: c.usesVPNDNS ? true : nil)
         session.cookieMode = plan.mode
         running[session.id] = connection
         if let harness { harness.launched(session, request, plan); return }
@@ -864,7 +864,8 @@ final class VPNManager: ObservableObject {
             let request = FortinetOpenConnectRequest(connectionID: c.id, host: c.server, port: c.port, realm: c.realm.isEmpty ? nil : c.realm,
                                                      username: saml ? "" : c.username, password: saml ? "" : (password ?? ""),
                                                      trustedCertificate: c.trustedCertificate, gatewayCertificate: certificate,
-                                                     internetDNS: internetDNS(), clientCertificate: clientCertificate, cookie: cookie)
+                                                     internetDNS: internetDNS(), clientCertificate: clientCertificate, cookie: cookie,
+                                                     vpnDNS: c.usesVPNDNS ? true : nil)
             running[session.id] = connection
             if let harness { harness.fortinetOpenConnectLaunched?(session, request); return }
             guard let transport else { end(session, exit: nil, error: String(localized: "Serviço privilegiado indisponível.")); return }

@@ -1,4 +1,4 @@
-TunnelMac 1.3.3: macOS 13+, Apple Silicon (arm64) and Intel (x86_64).
+TunnelMac 1.3.4: macOS 13+, Apple Silicon (arm64) and Intel (x86_64).
 
 TunnelMac connects Fortinet SSL VPN (OpenConnect or openfortivpn), OpenVPN profiles,
 WireGuard configurations, GlobalProtect gateways (OpenConnect) and Check Point gateways
@@ -7,6 +7,15 @@ WireGuard configurations, GlobalProtect gateways (OpenConnect) and Check Point g
 Install: `brew install --cask luizmz94/tunnelmac/tunnelmac`, or download the disk image
 for your Mac below (arm64 for Apple Silicon, x86_64 for Intel), open it and drag
 TunnelMac to Applications. Then open the app and follow the setup guide.
+
+Changes in 1.3.4:
+- Fortinet: new Use the VPN DNS option when you edit a connection. On, the DNS servers the
+  gateway sends answer every name while the VPN is connected, so internal names resolve
+  even when the gateway announces no DNS domains (as FortiClient does). Your previous DNS
+  returns when you disconnect. It starts on for new Fortinet connections; existing ones
+  keep it off. Turn it off for a VPN whose DNS breaks your normal internet.
+- After updating, TunnelMac asks once to update the privileged service (Settings ›
+  Privileged service). Approve it before connecting.
 
 Changes in 1.3.3:
 - Fortinet: each connection now chooses its VPN client, OpenConnect or openfortivpn, under

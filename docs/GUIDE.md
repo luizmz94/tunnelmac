@@ -62,6 +62,27 @@ sets the address and the gateway's routes, and the DNS follows what the gateway 
   every name while the VPN is up; the previous DNS returns when disconnecting.
 
 Without DNS domains nothing is published and the log says so.
+
+**Use the VPN DNS** (Fortinet, both clients; on for new connections, off for connections saved
+before the option existed): while the tunnel is up, the tunnel's DNS servers answer every name,
+as FortiClient does when the gateway announces no domains. With OpenConnect they are the
+servers the network script configured in its last connect (what was really negotiated, each
+one routed through the tunnel), read again whenever the script configures the network again in
+the same session; with openfortivpn, those of its last address line, each one routed through
+the ppp interface (a host route is added when the gateway's routes do not cover it, and a
+server that still leaves another way is not used, neither for every name nor in the resolver of
+the gateway's domains). The helper applies them with the
+same mechanism as the internet DNS (journal first, restored when the connection ends, undone by
+the next helper start after a crash) and they take precedence over the internet DNS chosen in
+Settings; a session configured again keeps its place, so it never overtakes a newer one. What
+the user saves in System Settings while the VPN is up (another server, automatic, or even the
+VPN's own address) is what is in effect after disconnecting; without such a change, the DNS from
+before the VPN returns. If there are no usable servers, the internet DNS (or the current one) stays.
+Turning it off keeps the Mac's DNS (or the internet DNS) for names outside the gateway's
+domains, which still use the VPN's DNS through per-domain resolvers. It does not change a
+**full tunnel** through OpenConnect: there the network script already sends every name to the
+VPN's DNS (see above), with or without the option.
+
 Before any credential is sent, the app checks the gateway's certificate: it must match the
 trusted SHA-256 saved in the profile, or, without one, macOS must trust it for that host. The
 helper then pins that certificate's public key for OpenConnect, and the pin is its only source
